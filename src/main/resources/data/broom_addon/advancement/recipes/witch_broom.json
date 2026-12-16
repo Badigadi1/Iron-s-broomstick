@@ -10,6 +10,9 @@
           },
           {
             "items": "broom_addon:enchanted_wheat"
+          },
+          {
+            "items": "minecraft:phantom_membrane"
           }
         ]
       }

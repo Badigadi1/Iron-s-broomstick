@@ -7,5 +7,5 @@
   "message.broom_addon.inventory_full": "Your inventory is full.",
   "message.broom_addon.no_mount_space": "There is not enough room to mount the broom.",
   "message.broom_addon.cannot_mount": "You cannot mount the broom right now.",
-  "message.broom_addon.submerged": "You cannot mount a submerged broom."
+  "message.broom_addon.submerged": "You cannot mount a broom submerged in water or lava."
 }

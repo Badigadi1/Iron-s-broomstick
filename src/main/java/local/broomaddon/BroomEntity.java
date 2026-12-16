@@ -27,6 +27,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 
 public final class BroomEntity extends Entity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(BroomEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -37,7 +38,7 @@ public final class BroomEntity extends Entity {
     private static final double BRAKE_DECELERATION = 0.054;
     private static final double ASCENT_SPEED = 0.272;
     private static final double DESCENT_SPEED = 0.152;
-    private static final double SEAT_HEIGHT = 0.32;
+    private static final double SEAT_HEIGHT = 0.364;
     private static final double DISMOUNT_CLEARANCE = 0.0625;
     private static final double[] DISMOUNT_HEIGHT_OFFSETS = {0, 0.5, -0.5, 1};
     private static final int INPUT_TIMEOUT = 10;
@@ -50,13 +51,13 @@ public final class BroomEntity extends Entity {
     private int positionSteps;
     private int rotationSteps;
     private final BroomHitbox[] hitboxes = {
-        new BroomHitbox(this, 0.60, 0.02, 0.52, -1.32, -0.91),
-        new BroomHitbox(this, 0.82, 0.01, 0.54, -0.93, -0.46),
-        new BroomHitbox(this, 0.66, 0.04, 0.48, -0.49, -0.26),
-        new BroomHitbox(this, 0.38, 0.10, 0.44, -0.51, -0.29),
+        new BroomHitbox(this, 0.44, 0.03, 0.47, -1.32, -1.15),
+        new BroomHitbox(this, 0.52, 0.00, 0.51, -1.17, -0.82),
+        new BroomHitbox(this, 0.46, 0.01, 0.49, -0.84, -0.58),
+        new BroomHitbox(this, 0.36, 0.07, 0.43, -0.60, -0.38),
         new BroomHitbox(this, 0.20, 0.16, 0.35, -0.39, 0.02),
         new BroomHitbox(this, 0.20, 0.16, 0.35, 0.01, 0.37),
-        new BroomHitbox(this, 0.20, 0.18, 0.47, 0.32, 0.68),
+        new BroomHitbox(this, 0.20, 0.16, 0.46, 0.35, 0.67),
         new BroomHitbox(this, 0.20, 0.30, 0.48, 0.64, 1.15)
     };
 
@@ -130,20 +131,25 @@ public final class BroomEntity extends Entity {
         if (level().isClientSide) {
             interpolate();
         } else if (getFirstPassenger() instanceof Player rider) {
-            if (!isBroomSubmerged() && !rider.isUnderWater()) {
+            if (!shouldDismount(rider)) {
                 fly(rider);
             }
-            if (isBroomSubmerged() || rider.isUnderWater()) {
+            if (shouldDismount(rider)) {
                 rider.stopRiding();
             }
         }
+    }
+
+    private boolean shouldDismount(Player rider) {
+        return isBroomSubmerged() || rider.isUnderWater() || rider.isEyeInFluidType(NeoForgeMod.LAVA_TYPE.value());
     }
 
     private boolean isBroomSubmerged() {
         double centerY = getY() + getBbHeight() * 0.5;
         BlockPos center = BlockPos.containing(getX(), centerY, getZ());
         var fluid = level().getFluidState(center);
-        return fluid.is(FluidTags.WATER) && centerY < center.getY() + fluid.getHeight(level(), center);
+        return (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA))
+                && centerY < center.getY() + fluid.getHeight(level(), center);
     }
 
     private void fly(Player rider) {

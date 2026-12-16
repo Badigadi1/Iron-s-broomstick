@@ -7,5 +7,5 @@
   "message.broom_addon.inventory_full": "Инвентарь заполнен.",
   "message.broom_addon.no_mount_space": "Над метлой недостаточно места для посадки.",
   "message.broom_addon.cannot_mount": "Сейчас нельзя сесть на метлу.",
-  "message.broom_addon.submerged": "Нельзя сесть на метлу под водой."
+  "message.broom_addon.submerged": "Нельзя сесть на метлу, пока она погружена в воду или лаву."
 }

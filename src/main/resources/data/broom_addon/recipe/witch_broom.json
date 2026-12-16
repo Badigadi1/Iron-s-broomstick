@@ -4,7 +4,7 @@
   "pattern": [
     "  S",
     " S ",
-    "W  "
+    "WM "
   ],
   "key": {
     "S": {
@@ -12,6 +12,9 @@
     },
     "W": {
       "item": "broom_addon:enchanted_wheat"
+    },
+    "M": {
+      "item": "minecraft:phantom_membrane"
     }
   },
   "result": {
