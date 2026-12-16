@@ -3,9 +3,11 @@
   "item.broom_addon.enchanted_wheat": "Enchanted Wheat",
   "item.broom_addon.magic_stick": "Magic Stick",
   "item.broom_addon.witch_broom": "Magic Broom",
+  "item.broom_addon.fire_broom": "Fire Broom",
   "entity.broom_addon.witch_broom": "Magic Broom",
   "message.broom_addon.inventory_full": "Your inventory is full.",
   "message.broom_addon.no_mount_space": "There is not enough room to mount the broom.",
   "message.broom_addon.cannot_mount": "You cannot mount the broom right now.",
-  "message.broom_addon.submerged": "You cannot mount a broom submerged in water or lava."
+  "message.broom_addon.submerged": "You cannot mount a broom submerged in water or lava.",
+  "message.broom_addon.underwater": "You cannot mount a broom underwater."
 }

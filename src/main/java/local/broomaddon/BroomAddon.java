@@ -3,13 +3,18 @@ package local.broomaddon;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -24,7 +29,12 @@ public final class BroomAddon {
 
     public static final DeferredItem<Item> ENCHANTED_WHEAT = ITEMS.registerSimpleItem("enchanted_wheat");
     public static final DeferredItem<Item> MAGIC_STICK = ITEMS.registerSimpleItem("magic_stick");
-    public static final DeferredItem<BroomItem> BROOM = ITEMS.registerItem("witch_broom", BroomItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<BroomItem> BROOM = registerBroom(BroomVariant.MAGIC);
+    public static final DeferredItem<BroomItem> FIRE_BROOM = registerBroom(BroomVariant.FIRE);
+
+    private static DeferredItem<BroomItem> registerBroom(BroomVariant variant) {
+        return ITEMS.registerItem(variant.id, properties -> new BroomItem(properties, variant), new Item.Properties().stacksTo(1));
+    }
 
     static {
         CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
@@ -44,6 +54,23 @@ public final class BroomAddon {
         ENTITIES.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(BroomInput::register);
+        NeoForge.EVENT_BUS.addListener(BroomAddon::protectRider);
+        NeoForge.EVENT_BUS.addListener(BroomAddon::extinguishRider);
+    }
+
+    private static void protectRider(EntityInvulnerabilityCheckEvent event) {
+        if (event.getEntity() instanceof Player player && BroomEntity.protects(player)
+                && event.getSource().is(DamageTypeTags.IS_FIRE)) {
+            event.setInvulnerable(true);
+        }
+    }
+
+    private static void extinguishRider(PlayerTickEvent.Post event) {
+        // ServerPlayer.doTick can ignite the rider in lava after the vehicle's tick.
+        Player player = event.getEntity();
+        if (BroomEntity.protects(player)) {
+            BroomEntity.clearRiderFire(player);
+        }
     }
 
     public static ResourceLocation id(String path) {

@@ -12,8 +12,15 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class BroomItem extends Item {
+    final BroomVariant variant;
+
     public BroomItem(Properties properties) {
+        this(properties, BroomVariant.MAGIC);
+    }
+
+    BroomItem(Properties properties, BroomVariant variant) {
         super(properties);
+        this.variant = variant;
     }
 
     @Override

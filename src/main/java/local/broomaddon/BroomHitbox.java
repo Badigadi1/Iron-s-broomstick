@@ -13,29 +13,25 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
 final class BroomHitbox extends PartEntity<BroomEntity> {
-    private final double halfWidth;
-    private final double bottom;
-    private final double top;
-    private final double center;
-    private final double halfLength;
+    private final int index;
 
-    BroomHitbox(BroomEntity broom, double width, double bottom, double top, double back, double front) {
+    BroomHitbox(BroomEntity broom, int index) {
         super(broom);
-        halfWidth = width / 2;
-        this.bottom = bottom;
-        this.top = top;
-        center = (back + front) / 2;
-        halfLength = (front - back) / 2;
+        this.index = index;
     }
 
     void updatePosition(float sine, float cosine) {
         BroomEntity broom = getParent();
+        BroomVariant.Part part = broom.variant().parts.get(index);
+        double halfWidth = part.width() * 0.5;
+        double center = (part.back() + part.front()) * 0.5;
+        double halfLength = (part.front() - part.back()) * 0.5;
         double x = broom.getX() - sine * center;
         double z = broom.getZ() + cosine * center;
         double dx = Math.abs(cosine) * halfWidth + Math.abs(sine) * halfLength;
         double dz = Math.abs(sine) * halfWidth + Math.abs(cosine) * halfLength;
-        setPos(x, broom.getY() + bottom, z);
-        setBoundingBox(new AABB(x - dx, getY(), z - dz, x + dx, broom.getY() + top, z + dz));
+        setPos(x, broom.getY() + part.bottom(), z);
+        setBoundingBox(new AABB(x - dx, getY(), z - dz, x + dx, broom.getY() + part.top(), z + dz));
     }
 
     @Override

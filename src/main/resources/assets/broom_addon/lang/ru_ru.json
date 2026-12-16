@@ -3,9 +3,11 @@
   "item.broom_addon.enchanted_wheat": "Волшебное сено",
   "item.broom_addon.magic_stick": "Волшебная палка",
   "item.broom_addon.witch_broom": "Волшебная метла",
+  "item.broom_addon.fire_broom": "Огненная метла",
   "entity.broom_addon.witch_broom": "Волшебная метла",
   "message.broom_addon.inventory_full": "Инвентарь заполнен.",
   "message.broom_addon.no_mount_space": "Над метлой недостаточно места для посадки.",
   "message.broom_addon.cannot_mount": "Сейчас нельзя сесть на метлу.",
-  "message.broom_addon.submerged": "Нельзя сесть на метлу, пока она погружена в воду или лаву."
+  "message.broom_addon.submerged": "Нельзя сесть на метлу, пока она погружена в воду или лаву.",
+  "message.broom_addon.underwater": "Нельзя сесть на метлу, пока она под водой."
 }

@@ -1,5 +1,6 @@
 package local.broomaddon;
 
+import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -9,12 +10,17 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = BroomAddon.MOD_ID, value = Dist.CLIENT)
 public final class BroomClient {
-    static final ModelResourceLocation MODEL = ModelResourceLocation.standalone(BroomAddon.id("entity/witch_broom"));
+    private static final EnumMap<BroomVariant, ModelResourceLocation> MODELS = new EnumMap<>(BroomVariant.class);
+
+    static ModelResourceLocation model(BroomVariant variant) {
+        return MODELS.get(variant);
+    }
 
     @EventBusSubscriber(modid = BroomAddon.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
@@ -25,7 +31,18 @@ public final class BroomClient {
 
         @SubscribeEvent
         public static void registerModel(ModelEvent.RegisterAdditional event) {
-            event.register(MODEL);
+            for (BroomVariant variant : BroomVariant.values()) {
+                var location = ModelResourceLocation.standalone(BroomAddon.id("entity/" + variant.id));
+                MODELS.put(variant, location);
+                event.register(location);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void hideRiderFire(RenderBlockScreenEffectEvent event) {
+        if (event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.FIRE && BroomEntity.protects(event.getPlayer())) {
+            event.setCanceled(true);
         }
     }
 

@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "broom_addon:models/entity/fire_broom.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "broom_addon:block/fire_broom"
+  }
+}

@@ -3,6 +3,7 @@ package local.broomaddon;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -27,18 +28,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 
 public final class BroomEntity extends Entity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(BroomEntity.class, EntityDataSerializers.ITEM_STACK);
-    private static final float TURN_PER_TICK = 5.75F;
-    private static final double MAX_SPEED = 0.61732;
-    private static final double ACCELERATION = 0.0209;
     private static final double COAST_DECELERATION = 0.012;
     private static final double BRAKE_DECELERATION = 0.054;
-    private static final double ASCENT_SPEED = 0.272;
-    private static final double DESCENT_SPEED = 0.152;
-    private static final double SEAT_HEIGHT = 0.364;
     private static final double DISMOUNT_CLEARANCE = 0.0625;
     private static final double[] DISMOUNT_HEIGHT_OFFSETS = {0, 0.5, -0.5, 1};
     private static final int INPUT_TIMEOUT = 10;
@@ -50,21 +44,17 @@ public final class BroomEntity extends Entity {
     private float remoteYaw;
     private int positionSteps;
     private int rotationSteps;
-    private final BroomHitbox[] hitboxes = {
-        new BroomHitbox(this, 0.44, 0.03, 0.47, -1.32, -1.15),
-        new BroomHitbox(this, 0.52, 0.00, 0.51, -1.17, -0.82),
-        new BroomHitbox(this, 0.46, 0.01, 0.49, -0.84, -0.58),
-        new BroomHitbox(this, 0.36, 0.07, 0.43, -0.60, -0.38),
-        new BroomHitbox(this, 0.20, 0.16, 0.35, -0.39, 0.02),
-        new BroomHitbox(this, 0.20, 0.16, 0.35, 0.01, 0.37),
-        new BroomHitbox(this, 0.20, 0.16, 0.46, 0.35, 0.67),
-        new BroomHitbox(this, 0.20, 0.30, 0.48, 0.64, 1.15)
-    };
+    private BroomVariant variant = BroomVariant.MAGIC;
+    private final BroomHitbox[] hitboxes;
 
     public BroomEntity(EntityType<? extends BroomEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
         blocksBuilding = true;
+        hitboxes = new BroomHitbox[BroomVariant.PART_COUNT];
+        for (int i = 0; i < hitboxes.length; i++) {
+            hitboxes[i] = new BroomHitbox(this, i);
+        }
         // NeoForge resolves the hitbox IDs on both sides as consecutive IDs after the parent.
         setId(ENTITY_COUNTER.getAndAdd(hitboxes.length + 1) + 1);
         positionHitboxes();
@@ -115,6 +105,38 @@ public final class BroomEntity extends Entity {
         entityData.set(ITEM, stack.copyWithCount(1));
     }
 
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ITEM.equals(key)) {
+            variant = entityData.get(ITEM).getItem() instanceof BroomItem item ? item.variant : BroomVariant.MAGIC;
+            positionHitboxes();
+        }
+    }
+
+    BroomVariant variant() {
+        return variant;
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return variant == BroomVariant.FIRE ? BroomAddon.FIRE_BROOM.get().getDescription() : super.getTypeName();
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return variant == BroomVariant.FIRE || super.fireImmune();
+    }
+
+    static boolean protects(Player player) {
+        return player.getVehicle() instanceof BroomEntity broom && broom.variant == BroomVariant.FIRE;
+    }
+
+    static void clearRiderFire(Player rider) {
+        rider.clearFire();
+        rider.setSharedFlagOnFire(false);
+    }
+
     private ItemStack itemForm() {
         ItemStack storedItem = entityData.get(ITEM);
         return storedItem.isEmpty() ? new ItemStack(BroomAddon.BROOM.get()) : storedItem.copy();
@@ -130,6 +152,9 @@ public final class BroomEntity extends Entity {
         super.tick();
         if (level().isClientSide) {
             interpolate();
+            if (variant == BroomVariant.FIRE && isVehicle() && position().distanceToSqr(xo, yo, zo) > 1.0E-6) {
+                emitSparks();
+            }
         } else if (getFirstPassenger() instanceof Player rider) {
             if (!shouldDismount(rider)) {
                 fly(rider);
@@ -140,16 +165,40 @@ public final class BroomEntity extends Entity {
         }
     }
 
+    private void emitSparks() {
+        double yaw = getYRot() * Mth.DEG_TO_RAD;
+        double backX = Math.sin(yaw);
+        double backZ = -Math.cos(yaw);
+        for (int i = 0; i < 3; i++) {
+            double distance = 1.1 + random.nextDouble() * 0.54;
+            double across = random.triangle(0, 0.26);
+            level().addParticle(ParticleTypes.SMALL_FLAME,
+                    getX() + backX * distance - backZ * across, getY() + 0.26 + random.triangle(0, 0.25),
+                    getZ() + backZ * distance + backX * across,
+                    backX * 0.08 + random.triangle(0, 0.06), random.triangle(0.015, 0.045),
+                    backZ * 0.08 + random.triangle(0, 0.06));
+        }
+    }
+
     private boolean shouldDismount(Player rider) {
-        return isBroomSubmerged() || rider.isUnderWater() || rider.isEyeInFluidType(NeoForgeMod.LAVA_TYPE.value());
+        // The passenger's cached fluid flags still describe the previous seat after fly().
+        double eyeY = seatPosition(rider).y + rider.getEyeHeight();
+        return isBroomSubmerged() || submergedAt(eyeY);
     }
 
     private boolean isBroomSubmerged() {
-        double centerY = getY() + getBbHeight() * 0.5;
-        BlockPos center = BlockPos.containing(getX(), centerY, getZ());
-        var fluid = level().getFluidState(center);
-        return (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA))
-                && centerY < center.getY() + fluid.getHeight(level(), center);
+        return submergedAt(getY() + getBbHeight() * 0.5);
+    }
+
+    private boolean submergedAt(double y) {
+        BlockPos pos = BlockPos.containing(getX(), y, getZ());
+        var fluid = level().getFluidState(pos);
+        return (fluid.is(FluidTags.WATER) || (variant != BroomVariant.FIRE && fluid.is(FluidTags.LAVA)))
+                && y < pos.getY() + fluid.getHeight(level(), pos);
+    }
+
+    private Vec3 seatPosition(Player rider) {
+        return getPassengerRidingPosition(rider).subtract(rider.getVehicleAttachmentPoint(this));
     }
 
     private void fly(Player rider) {
@@ -159,19 +208,19 @@ public final class BroomEntity extends Entity {
         if (controls != null) {
             int turn = (controls.pressed(BroomInput.TURN_RIGHT) ? 1 : 0) - (controls.pressed(BroomInput.TURN_LEFT) ? 1 : 0);
             if (turn != 0) {
-                setYRot(getYRot() + turn * TURN_PER_TICK);
+                setYRot(getYRot() + turn * variant.turnPerTick);
             }
             throttle = (controls.pressed(BroomInput.FORWARD) ? 1 : 0) - (controls.pressed(BroomInput.REVERSE) ? 1 : 0);
             boolean up = controls.pressed(BroomInput.ASCEND);
             boolean down = controls.pressed(BroomInput.DESCEND);
-            vertical = up == down ? 0 : (up ? ASCENT_SPEED : -DESCENT_SPEED);
+            vertical = up == down ? 0 : (up ? variant.ascent : -variant.descent);
         }
 
-        double target = throttle * MAX_SPEED;
-        double step = throttle == 0 ? COAST_DECELERATION : (speed * throttle < 0 ? BRAKE_DECELERATION : ACCELERATION);
+        double target = throttle * variant.maxSpeed;
+        double step = throttle == 0 ? COAST_DECELERATION : (speed * throttle < 0 ? BRAKE_DECELERATION : variant.acceleration);
         speed += Mth.clamp(target - speed, -step, step);
 
-        Vec3 seat = getPassengerRidingPosition(rider).subtract(rider.getVehicleAttachmentPoint(this));
+        Vec3 seat = seatPosition(rider);
         AABB riderBox = rider.getBoundingBox().move(seat.subtract(rider.position()));
         AABB envelope = getBoundingBox().minmax(riderBox);
         vertical = Mth.clamp(vertical, Math.min(0, level().getMinBuildHeight() - envelope.minY),
@@ -250,7 +299,10 @@ public final class BroomEntity extends Entity {
             return InteractionResult.SUCCESS;
         }
         if (player.isSecondaryUseActive()) {
-            if (player.getInventory().add(itemForm())) {
+            // In creative, Inventory.add also reports success when it discards an overflow item.
+            var inventory = player.getInventory();
+            int slot = inventory.getFreeSlot();
+            if (slot >= 0 && inventory.add(slot, itemForm())) {
                 discard();
             } else {
                 player.displayClientMessage(Component.translatable("message.broom_addon.inventory_full"), true);
@@ -258,7 +310,8 @@ public final class BroomEntity extends Entity {
             return InteractionResult.CONSUME;
         }
         if (isBroomSubmerged()) {
-            player.displayClientMessage(Component.translatable("message.broom_addon.submerged"), true);
+            player.displayClientMessage(Component.translatable(variant == BroomVariant.FIRE
+                    ? "message.broom_addon.underwater" : "message.broom_addon.submerged"), true);
             return InteractionResult.CONSUME;
         }
         EntityDimensions standing = player.getDimensions(Pose.STANDING);
@@ -364,6 +417,9 @@ public final class BroomEntity extends Entity {
     protected void positionRider(Entity passenger, MoveFunction move) {
         super.positionRider(passenger, move);
         if (passenger instanceof Player rider) {
+            if (variant == BroomVariant.FIRE && rider.isOnFire()) {
+                clearRiderFire(rider);
+            }
             if (level().isClientSide) {
                 // Use the same start-of-tick point for the camera, rider and broom model.
                 rider.xo = rider.xOld = xo + (rider.getX() - getX());
@@ -393,7 +449,7 @@ public final class BroomEntity extends Entity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return new Vec3(0, SEAT_HEIGHT * scale, 0);
+        return new Vec3(0, BroomVariant.SEAT_HEIGHT * scale, 0);
     }
 
     @Override

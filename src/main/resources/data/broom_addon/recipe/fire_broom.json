@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " CR",
+    " BM",
+    "FI "
+  ],
+  "key": {
+    "C": { "item": "minecraft:candle" },
+    "R": { "item": "irons_spellbooks:fire_rune" },
+    "B": { "item": "broom_addon:witch_broom" },
+    "M": { "item": "irons_spellbooks:magic_cloth" },
+    "F": { "item": "minecraft:blaze_rod" },
+    "I": { "item": "irons_spellbooks:arcane_ingot" }
+  },
+  "result": {
+    "id": "broom_addon:fire_broom",
+    "count": 1
+  }
+}

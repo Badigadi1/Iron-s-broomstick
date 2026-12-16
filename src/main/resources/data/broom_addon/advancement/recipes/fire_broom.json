@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:candle" },
+          { "items": "irons_spellbooks:fire_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:magic_cloth" },
+          { "items": "minecraft:blaze_rod" },
+          { "items": "irons_spellbooks:arcane_ingot" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "broom_addon:fire_broom"
+      }
+    }
+  },
+  "requirements": [
+    ["ingredients", "crafted"]
+  ],
+  "rewards": {
+    "recipes": ["broom_addon:fire_broom"]
+  }
+}
