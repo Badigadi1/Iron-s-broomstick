@@ -1,0 +1,22 @@
+Use case: stylized-concept
+Make a perfectly square, edge-to-edge pixel art TEXTURE ATLAS for an original low-poly fire broom in a voxel fantasy game. This is a technical albedo texture file, no objects, no perspective. Exactly FOUR columns by FOUR rows of perfectly equal SQUARE material tiles. The boundaries are exactly at 25%, 50%, 75% of each axis. No gutters, margins, grid lines, outlines or padding. Every square is a flat, full-bleed patch of one material. All tiles are orthographic, evenly lit classic 16 x 16 pixel game textures with subtle variation, big sharp square pixels, limited colors. No bevels, framing, shadows, surface lighting or gradients.
+
+Top row left to right:
+1. Dark reddish mahogany wood with long vertical espresso and red chestnut pixel grain, rich burgundy brown.
+2. Sunlit warm red mahogany wood, slightly lighter with elongated russet and dark cinnamon vertical pixel grain.
+3. Charred nearly black wood with subtle dark plum-grey and ash brown broken vertical bark pixels.
+4. Coal-black wood with a very few thin glowing ember red and orange pixel streaks running vertically, 92 percent charcoal.
+
+Second row left to right:
+1. Deep oxblood red dyed leather with subtle dark red pixel mottling.
+2. Bright rich crimson red leather with restrained vermilion pixels.
+3. Burnished honey gold brass metal with small pixel clusters of warm yellow gold.
+4. Bright pale champagne brass with a few lemon gold highlights.
+
+Third row left to right:
+1. Light creamy ivory beeswax with subtle vanilla pixels.
+2. Warm honey beige wax with pale caramel pixels.
+3. Nearly solid midnight dark charcoal brown black.
+4. Nearly solid glowing dark red embers.
+
+Bottom row left to right: four almost solid pure saturated fire color swatches, near uniform with extremely subtle pixel variation only. 1. Intense scarlet red. 2. Bright tangerine orange. 3. Saturated sunshine yellow. 4. Very light creamy lemon yellow. Exactly sixteen equally sized squares total. No text, letters, numbers, watermarks, objects, shapes of fire, illustrations, decals or icons.
