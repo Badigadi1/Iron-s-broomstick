@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:arcane_essence"
+          },
+          {
+            "items": "minecraft:wheat"
+          }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "broom_addon:enchanted_wheat"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredients",
+      "crafted"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "broom_addon:enchanted_wheat"
+    ]
+  }
+}

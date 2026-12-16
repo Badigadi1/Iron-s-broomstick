@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  S",
+    " S ",
+    "W  "
+  ],
+  "key": {
+    "S": {
+      "item": "broom_addon:magic_stick"
+    },
+    "W": {
+      "item": "broom_addon:enchanted_wheat"
+    }
+  },
+  "result": {
+    "id": "broom_addon:witch_broom",
+    "count": 1
+  }
+}

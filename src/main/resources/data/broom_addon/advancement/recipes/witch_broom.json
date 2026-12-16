@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "broom_addon:magic_stick"
+          },
+          {
+            "items": "broom_addon:enchanted_wheat"
+          }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "broom_addon:witch_broom"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredients",
+      "crafted"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "broom_addon:witch_broom"
+    ]
+  }
+}

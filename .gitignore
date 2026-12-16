@@ -1,0 +1,12 @@
+/.dev/
+/.tmp/
+/.gradle/
+/build/
+/run/
+/.idea/
+/.vscode/
+/.settings/
+/.classpath
+/.project
+*.iml
+/Obsidian/
