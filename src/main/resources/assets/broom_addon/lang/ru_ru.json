@@ -1,10 +1,11 @@
 {
+  "itemGroup.broom_addon.main": "Broom Addon",
   "item.broom_addon.enchanted_wheat": "Волшебное сено",
   "item.broom_addon.magic_stick": "Волшебная палка",
   "item.broom_addon.witch_broom": "Волшебная метла",
   "entity.broom_addon.witch_broom": "Волшебная метла",
-  "key.broom_addon.free_look": "Свободный осмотр на метле",
   "message.broom_addon.inventory_full": "Инвентарь заполнен.",
   "message.broom_addon.no_mount_space": "Над метлой недостаточно места для посадки.",
-  "message.broom_addon.cannot_mount": "Сейчас нельзя сесть на метлу."
+  "message.broom_addon.cannot_mount": "Сейчас нельзя сесть на метлу.",
+  "message.broom_addon.submerged": "Нельзя сесть на метлу под водой."
 }

@@ -82,11 +82,11 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
         for (int corner = 3; corner >= 0; corner--) {
             int position = corner * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
             int uv = corner * IQuadTransformer.STRIDE + IQuadTransformer.UV0;
-            float x = 0.5F + (Float.intBitsToFloat(data[position]) - 0.5F) * 1.025F;
-            float y = 0.25F + (Float.intBitsToFloat(data[position + 1]) - 0.25F) * 1.045F;
-            float z = 0.43F + (Float.intBitsToFloat(data[position + 2]) - 0.43F) * 1.012F;
+            float x = 0.5F + (Float.intBitsToFloat(data[position]) - 0.5F) * 1.010F;
+            float y = 0.25F + (Float.intBitsToFloat(data[position + 1]) - 0.25F) * 1.018F;
+            float z = 0.43F + (Float.intBitsToFloat(data[position + 2]) - 0.43F) * 1.005F;
             consumer.addVertex(pose, x, y, z)
-                    .setColor(0, 0, 0, 145)
+                    .setColor(0, 0, 0, 102)
                     .setUv(Float.intBitsToFloat(data[uv]), Float.intBitsToFloat(data[uv + 1]))
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(LightTexture.FULL_BRIGHT)

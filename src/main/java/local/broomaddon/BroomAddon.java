@@ -1,14 +1,15 @@
 package local.broomaddon;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -19,10 +20,20 @@ public final class BroomAddon {
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
+    private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     public static final DeferredItem<Item> ENCHANTED_WHEAT = ITEMS.registerSimpleItem("enchanted_wheat");
     public static final DeferredItem<Item> MAGIC_STICK = ITEMS.registerSimpleItem("magic_stick");
     public static final DeferredItem<BroomItem> BROOM = ITEMS.registerItem("witch_broom", BroomItem::new, new Item.Properties().stacksTo(1));
+
+    static {
+        CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.broom_addon.main"))
+                .icon(() -> new ItemStack(ENCHANTED_WHEAT.get()))
+                .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+                .build());
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<BroomEntity>> BROOM_ENTITY = ENTITIES.register("witch_broom",
             () -> EntityType.Builder.<BroomEntity>of(BroomEntity::new, MobCategory.MISC)
                     .sized(0.7F, 0.26F).clientTrackingRange(10).updateInterval(1)
@@ -31,21 +42,11 @@ public final class BroomAddon {
     public BroomAddon(IEventBus modBus) {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
-        modBus.addListener(this::populateTabs);
+        CREATIVE_TABS.register(modBus);
         modBus.addListener(BroomInput::register);
     }
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
-    }
-
-    private void populateTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-            event.accept(ENCHANTED_WHEAT);
-            event.accept(MAGIC_STICK);
-        }
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(BROOM);
-        }
     }
 }

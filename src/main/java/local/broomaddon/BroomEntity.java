@@ -1,11 +1,14 @@
 package local.broomaddon;
 
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -26,14 +30,16 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BroomEntity extends Entity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(BroomEntity.class, EntityDataSerializers.ITEM_STACK);
-    static final float TURN_PER_TICK = 5.0F;
-    private static final double MAX_SPEED = 0.5612;
-    private static final double ACCELERATION = 0.019;
+    private static final float TURN_PER_TICK = 5.75F;
+    private static final double MAX_SPEED = 0.61732;
+    private static final double ACCELERATION = 0.0209;
     private static final double COAST_DECELERATION = 0.012;
     private static final double BRAKE_DECELERATION = 0.054;
-    private static final double ASCENT_SPEED = 0.17;
-    private static final double DESCENT_SPEED = 0.095;
+    private static final double ASCENT_SPEED = 0.272;
+    private static final double DESCENT_SPEED = 0.152;
     private static final double SEAT_HEIGHT = 0.32;
+    private static final double DISMOUNT_CLEARANCE = 0.0625;
+    private static final double[] DISMOUNT_HEIGHT_OFFSETS = {0, 0.5, -0.5, 1};
     private static final int INPUT_TIMEOUT = 10;
 
     private BroomInput input;
@@ -41,7 +47,8 @@ public final class BroomEntity extends Entity {
     private double speed;
     private Vec3 remotePosition = Vec3.ZERO;
     private float remoteYaw;
-    private int interpolationSteps;
+    private int positionSteps;
+    private int rotationSteps;
     private final BroomHitbox[] hitboxes = {
         new BroomHitbox(this, 0.60, 0.02, 0.52, -1.32, -0.91),
         new BroomHitbox(this, 0.82, 0.01, 0.54, -0.93, -0.46),
@@ -123,8 +130,20 @@ public final class BroomEntity extends Entity {
         if (level().isClientSide) {
             interpolate();
         } else if (getFirstPassenger() instanceof Player rider) {
-            fly(rider);
+            if (!isBroomSubmerged() && !rider.isUnderWater()) {
+                fly(rider);
+            }
+            if (isBroomSubmerged() || rider.isUnderWater()) {
+                rider.stopRiding();
+            }
         }
+    }
+
+    private boolean isBroomSubmerged() {
+        double centerY = getY() + getBbHeight() * 0.5;
+        BlockPos center = BlockPos.containing(getX(), centerY, getZ());
+        var fluid = level().getFluidState(center);
+        return fluid.is(FluidTags.WATER) && centerY < center.getY() + fluid.getHeight(level(), center);
     }
 
     private void fly(Player rider) {
@@ -132,8 +151,9 @@ public final class BroomEntity extends Entity {
         int throttle = 0;
         double vertical = 0;
         if (controls != null) {
-            if (!controls.pressed(BroomInput.FREE_LOOK)) {
-                setYRot(Mth.approachDegrees(getYRot(), Mth.wrapDegrees(controls.yaw()), TURN_PER_TICK));
+            int turn = (controls.pressed(BroomInput.TURN_RIGHT) ? 1 : 0) - (controls.pressed(BroomInput.TURN_LEFT) ? 1 : 0);
+            if (turn != 0) {
+                setYRot(getYRot() + turn * TURN_PER_TICK);
             }
             throttle = (controls.pressed(BroomInput.FORWARD) ? 1 : 0) - (controls.pressed(BroomInput.REVERSE) ? 1 : 0);
             boolean up = controls.pressed(BroomInput.ASCEND);
@@ -163,23 +183,55 @@ public final class BroomEntity extends Entity {
 
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        remotePosition = new Vec3(x, y, z);
-        remoteYaw = yaw;
-        if (remotePosition.distanceToSqr(position()) > 256) {
-            setPos(remotePosition);
+        Vec3 target = new Vec3(x, y, z);
+        if (target.distanceToSqr(position()) > 256) {
+            setPos(target);
             setYRot(yaw);
-            interpolationSteps = 0;
-        } else {
-            interpolationSteps = Math.max(1, steps);
+            setOldPosAndRot();
+            positionSteps = 0;
+            rotationSteps = 0;
+            return;
+        }
+        int duration = Math.max(1, steps);
+        // The network also sends position-only and rotation-only updates.
+        if (!target.equals(new Vec3(lerpTargetX(), lerpTargetY(), lerpTargetZ()))) {
+            remotePosition = target;
+            positionSteps = duration;
+        }
+        if (Mth.wrapDegrees(yaw - lerpTargetYRot()) != 0) {
+            remoteYaw = yaw;
+            rotationSteps = duration;
         }
     }
 
+    @Override
+    public double lerpTargetX() {
+        return positionSteps > 0 ? remotePosition.x : getX();
+    }
+
+    @Override
+    public double lerpTargetY() {
+        return positionSteps > 0 ? remotePosition.y : getY();
+    }
+
+    @Override
+    public double lerpTargetZ() {
+        return positionSteps > 0 ? remotePosition.z : getZ();
+    }
+
+    @Override
+    public float lerpTargetYRot() {
+        return rotationSteps > 0 ? remoteYaw : getYRot();
+    }
+
     private void interpolate() {
-        if (interpolationSteps > 0) {
-            float blend = 1.0F / interpolationSteps;
-            setPos(position().lerp(remotePosition, blend));
-            setYRot(Mth.rotLerp(blend, getYRot(), remoteYaw));
-            interpolationSteps--;
+        if (positionSteps > 0) {
+            setPos(position().lerp(remotePosition, 1.0 / positionSteps));
+            positionSteps--;
+        }
+        if (rotationSteps > 0) {
+            setYRot(Mth.rotLerp(1.0F / rotationSteps, getYRot(), remoteYaw));
+            rotationSteps--;
         }
     }
 
@@ -197,6 +249,10 @@ public final class BroomEntity extends Entity {
             } else {
                 player.displayClientMessage(Component.translatable("message.broom_addon.inventory_full"), true);
             }
+            return InteractionResult.CONSUME;
+        }
+        if (isBroomSubmerged()) {
+            player.displayClientMessage(Component.translatable("message.broom_addon.submerged"), true);
             return InteractionResult.CONSUME;
         }
         EntityDimensions standing = player.getDimensions(Pose.STANDING);
@@ -252,13 +308,91 @@ public final class BroomEntity extends Entity {
     }
 
     @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        AABB broomBounds = getBoundingBox();
+        for (BroomHitbox part : hitboxes) {
+            broomBounds = broomBounds.minmax(part.getBoundingBox());
+        }
+
+        Direction forward = Direction.fromYRot(getYRot());
+        Direction right = forward.getClockWise();
+        Direction[] directions = {right, right.getOpposite(), forward.getOpposite(), forward};
+        double clearance = passenger.getBbWidth() / 2 + DISMOUNT_CLEARANCE;
+        double baseY = Math.max(passenger.getY(), getY());
+        for (double offset : DISMOUNT_HEIGHT_OFFSETS) {
+            for (Direction side : directions) {
+                double x = switch (side) {
+                    case EAST -> broomBounds.maxX + clearance;
+                    case WEST -> broomBounds.minX - clearance;
+                    default -> getX();
+                };
+                double z = switch (side) {
+                    case SOUTH -> broomBounds.maxZ + clearance;
+                    case NORTH -> broomBounds.minZ - clearance;
+                    default -> getZ();
+                };
+                Vec3 candidate = new Vec3(x, baseY + offset, z);
+                if (canDismountAt(passenger, candidate, broomBounds)) {
+                    return candidate;
+                }
+            }
+        }
+
+        Vec3 above = new Vec3(getX(), broomBounds.maxY + DISMOUNT_CLEARANCE, getZ());
+        return canDismountAt(passenger, above, broomBounds) ? above : passenger.position();
+    }
+
+    private boolean canDismountAt(LivingEntity passenger, Vec3 position, AABB broomBounds) {
+        for (Pose pose : passenger.getDismountPoses()) {
+            AABB box = passenger.getLocalBoundsForPose(pose).move(position);
+            if (!box.intersects(broomBounds) && box.minY >= level().getMinBuildHeight() && box.maxY <= level().getMaxBuildHeight()
+                    && level().getWorldBorder().isWithinBounds(box) && level().noCollision(passenger, box)) {
+                passenger.setPose(pose);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        if (passenger instanceof Player rider) {
+            if (level().isClientSide) {
+                // Use the same start-of-tick point for the camera, rider and broom model.
+                rider.xo = rider.xOld = xo + (rider.getX() - getX());
+                rider.yo = rider.yOld = yo + (rider.getY() - getY());
+                rider.zo = rider.zOld = zo + (rider.getZ() - getZ());
+            }
+            updateRiderOrientation(rider);
+        }
+    }
+
+    @Override
+    public void onPassengerTurned(Entity passenger) {
+        if (level().isClientSide && passenger instanceof Player rider && rider.isLocalPlayer()) {
+            float yaw = rider.getYRot();
+            rider.yRotO = yaw + Mth.wrapDegrees(rider.yRotO - yaw);
+        }
+    }
+
+    private void updateRiderOrientation(Player rider) {
+        rider.yBodyRotO = yRotO;
+        rider.setYBodyRot(getYRot());
+        if (!level().isClientSide || rider.isLocalPlayer()) {
+            rider.yHeadRotO = rider.getYRot() + Mth.wrapDegrees(rider.yRotO - rider.getYRot());
+            rider.setYHeadRot(rider.getYRot());
+        }
+    }
+
+    @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
         return new Vec3(0, SEAT_HEIGHT * scale, 0);
     }
 
     @Override
     public boolean canBeCollidedWith() {
-        return !isRemoved();
+        return !isRemoved() && !isBroomSubmerged();
     }
 
     @Override
