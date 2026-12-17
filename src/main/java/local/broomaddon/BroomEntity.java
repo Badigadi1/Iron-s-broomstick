@@ -45,6 +45,7 @@ public final class BroomEntity extends Entity {
     private int positionSteps;
     private int rotationSteps;
     private BroomVariant variant = BroomVariant.MAGIC;
+    private BloodBroomAttack bloodAttack;
     private final BroomHitbox[] hitboxes;
 
     public BroomEntity(EntityType<? extends BroomEntity> type, Level level) {
@@ -118,9 +119,17 @@ public final class BroomEntity extends Entity {
         return variant;
     }
 
+    boolean hasFireEffects() {
+        return variant == BroomVariant.FIRE && isFlying();
+    }
+
+    boolean isFlying() {
+        return isVehicle() && position().distanceToSqr(xo, yo, zo) > 1.0E-6;
+    }
+
     @Override
     protected Component getTypeName() {
-        return variant == BroomVariant.FIRE ? BroomAddon.FIRE_BROOM.get().getDescription() : super.getTypeName();
+        return variant == BroomVariant.MAGIC ? super.getTypeName() : entityData.get(ITEM).getItem().getDescription();
     }
 
     @Override
@@ -152,15 +161,23 @@ public final class BroomEntity extends Entity {
         super.tick();
         if (level().isClientSide) {
             interpolate();
-            if (variant == BroomVariant.FIRE && isVehicle() && position().distanceToSqr(xo, yo, zo) > 1.0E-6) {
+            if (hasFireEffects()) {
                 emitSparks();
             }
         } else if (getFirstPassenger() instanceof Player rider) {
-            if (!shouldDismount(rider)) {
-                fly(rider);
-            }
             if (shouldDismount(rider)) {
                 rider.stopRiding();
+                return;
+            }
+            Vec3 start = position();
+            fly(rider);
+            if (shouldDismount(rider)) {
+                rider.stopRiding();
+            } else if (variant == BroomVariant.BLOOD) {
+                if (bloodAttack == null) {
+                    bloodAttack = new BloodBroomAttack();
+                }
+                bloodAttack.sweep(this, rider, position().subtract(start));
             }
         }
     }
@@ -362,16 +379,14 @@ public final class BroomEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        bloodAttack = null;
         input = null;
         speed = 0;
     }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        AABB broomBounds = getBoundingBox();
-        for (BroomHitbox part : hitboxes) {
-            broomBounds = broomBounds.minmax(part.getBoundingBox());
-        }
+        AABB broomBounds = boundsWithParts();
 
         Direction forward = Direction.fromYRot(getYRot());
         Direction right = forward.getClockWise();
@@ -399,6 +414,14 @@ public final class BroomEntity extends Entity {
 
         Vec3 above = new Vec3(getX(), broomBounds.maxY + DISMOUNT_CLEARANCE, getZ());
         return canDismountAt(passenger, above, broomBounds) ? above : passenger.position();
+    }
+
+    AABB boundsWithParts() {
+        AABB broomBounds = getBoundingBox();
+        for (BroomHitbox part : hitboxes) {
+            broomBounds = broomBounds.minmax(part.getBoundingBox());
+        }
+        return broomBounds;
     }
 
     private boolean canDismountAt(LivingEntity passenger, Vec3 position, AABB broomBounds) {
@@ -449,7 +472,7 @@ public final class BroomEntity extends Entity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return new Vec3(0, BroomVariant.SEAT_HEIGHT * scale, 0);
+        return new Vec3(0, variant.seatHeight() * scale, 0);
     }
 
     @Override

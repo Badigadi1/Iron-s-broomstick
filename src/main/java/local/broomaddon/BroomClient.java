@@ -71,6 +71,14 @@ public final class BroomClient {
         if (event.getCamera().getEntity() instanceof LocalPlayer player && player.getVehicle() instanceof BroomEntity) {
             // Match normal on-foot mouse look while Camera interpolates the seat position.
             event.setYaw(player.getYRot());
+            if (!event.getCamera().isDetached()) {
+                // ItemInHandRenderer subtracts the interpolated bob angles from the view angles.
+                // Mounted yaw interpolates the head, not the mouse angle used by the camera.
+                player.yBobO = player.getViewYRot(0);
+                player.yBob = player.getViewYRot(1);
+                player.xBobO = player.getViewXRot(0);
+                player.xBob = player.getViewXRot(1);
+            }
         }
     }
 

@@ -1,13 +1,16 @@
 package local.broomaddon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -30,6 +33,20 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
     private final ItemRenderer itemRenderer;
     private final EnumMap<BroomVariant, ItemStack> items = new EnumMap<>(BroomVariant.class);
 
+    // Depth keeps later water/cloud passes behind the effects. Fabulous! needs the entity target.
+    static RenderType emissiveEffect(String name, ResourceLocation texture) {
+        return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(RenderStateShard.NO_CULL)
+                        .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
+                        .setOverlayState(RenderStateShard.OVERLAY)
+                        .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
+                        .createCompositeState(false));
+    }
+
     public BroomRenderer(EntityRendererProvider.Context context) {
         super(context);
         itemRenderer = context.getItemRenderer();
@@ -41,6 +58,9 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
 
     @Override
     public boolean shouldRender(BroomEntity broom, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        if (broom.variant() == BroomVariant.BLOOD) {
+            return broom.shouldRender(x, y, z) && frustum.isVisible(broom.boundsWithParts().inflate(0.85));
+        }
         double limit = broom.variant() == BroomVariant.FIRE ? 2.25 : 1.5;
         return broom.shouldRender(x, y, z) && frustum.isVisible(new AABB(broom.getX() - limit, broom.getY(), broom.getZ() - limit,
                 broom.getX() + limit, broom.getY() + 0.75, broom.getZ() + limit));
@@ -61,10 +81,13 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
             drawOutline(model, pose, buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS)));
         }
         pose.popPose();
-        if (broom.variant() == BroomVariant.FIRE) {
+        if (broom.hasFireEffects()) {
             FireBroomEffects.render(broom, heading, partialTick, pose.last(), buffers, entityRenderDispatcher.camera.getPosition());
         }
         pose.popPose();
+        if (broom.variant() == BroomVariant.BLOOD && broom.isFlying()) {
+            BloodBroomEffects.render(broom, heading, partialTick, pose, buffers, entityRenderDispatcher.camera);
+        }
         super.render(broom, yaw, partialTick, pose, buffers, light);
     }
 

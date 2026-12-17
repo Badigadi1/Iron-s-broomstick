@@ -31,6 +31,7 @@ public final class BroomAddon {
     public static final DeferredItem<Item> MAGIC_STICK = ITEMS.registerSimpleItem("magic_stick");
     public static final DeferredItem<BroomItem> BROOM = registerBroom(BroomVariant.MAGIC);
     public static final DeferredItem<BroomItem> FIRE_BROOM = registerBroom(BroomVariant.FIRE);
+    public static final DeferredItem<BroomItem> BLOOD_BROOM = registerBroom(BroomVariant.BLOOD);
 
     private static DeferredItem<BroomItem> registerBroom(BroomVariant variant) {
         return ITEMS.registerItem(variant.id, properties -> new BroomItem(properties, variant), new Item.Properties().stacksTo(1));

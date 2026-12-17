@@ -20,10 +20,19 @@ enum BroomVariant {
             new Part(0.20, 0.16, 0.35, -0.39, 0.37),
             new Part(0.20, 0.16, 0.47, 0.35, 0.66),
             new Part(0.20, 0.30, 0.48, 0.64, 0.97),
-            new Part(0.20, 0.30, 0.63, 0.95, 1.15)));
+            new Part(0.20, 0.30, 0.63, 0.95, 1.15))),
+    BLOOD("blood_broom", 1.20, 1.15, 1.35F, 1.20, List.of(
+            // The blade curves forward at both ends.
+            new Part(0.14, 0.92, 1.26, -1.34, -1.02),
+            new Part(0.29, 0.33, 0.96, -1.41, -1.04),
+            new Part(0.14, 0.00, 0.40, -1.26, -0.72),
+            new Part(0.24, 0.73, 0.94, -1.12, -0.71),
+            new Part(0.18, 0.55, 0.91, -0.75, -0.33),
+            new Part(0.31, 0.36, 0.79, -0.36, 0.01),
+            new Part(0.19, 0.36, 0.60, -0.02, 0.62),
+            new Part(0.41, 0.40, 0.79, 0.59, 1.03)));
 
     static final int PART_COUNT = 8;
-    static final double SEAT_HEIGHT = 0.364;
 
     final String id;
     final double maxSpeed;
@@ -42,8 +51,12 @@ enum BroomVariant {
         this.acceleration = 0.0209 * acceleration;
         this.turnPerTick = 5.75F * turn;
         this.ascent = 0.272 * vertical;
-        this.descent = 0.152 * vertical;
+        this.descent = 0.1824 * vertical;
         this.parts = parts;
+    }
+
+    double seatHeight() {
+        return this == BLOOD ? 0.592 : 0.364;
     }
 
     record Part(double width, double bottom, double top, double back, double front) {}

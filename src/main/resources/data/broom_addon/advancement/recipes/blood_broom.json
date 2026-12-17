@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:bone" },
+          { "items": "irons_spellbooks:blood_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:magic_cloth" },
+          { "items": "irons_spellbooks:blood_vial" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "broom_addon:blood_broom"
+      }
+    }
+  },
+  "requirements": [
+    ["ingredients", "crafted"]
+  ],
+  "rewards": {
+    "recipes": ["broom_addon:blood_broom"]
+  }
+}

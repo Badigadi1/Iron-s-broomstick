@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "broom_addon:models/entity/blood_broom.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "broom_addon:block/blood_broom"
+  }
+}

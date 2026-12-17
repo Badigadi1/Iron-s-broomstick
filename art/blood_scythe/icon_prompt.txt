@@ -1,0 +1,18 @@
+Built-in ImageGen
+Image 1 - art/blood_scythe/blood_scythe_projections_v3.png
+Image 2 - art/fire_broom/fire_broom_256.png
+Output - art/blood_scythe/icon_source.png
+
+Use case: stylized-concept. Design a SINGLE tiny inventory sprite of the blood-magic flying scythe. Image 1 shows the subject in four projections for reference only. Image 2 is ONLY the example for how HUGE the pixels should be and the diagonal layout of the item in the inventory. No flame, no candles, no straw. Output one single icon. A separate original graphic suitable for a 16 by 16 pixel slot in a block-building game.
+Draw as though every painted pixel is a gigantic perfectly square tile occupying 1/16 of the canvas width. The entire image is only sixteen coarse squares wide and sixteen high, blown up with sharp nearest-neighbor enlargement. Extremely simple, compact flat color clusters. No drawn grid. Square PNG with genuinely transparent empty space.
+A very clear diagonal silhouette. The handle starts at a chunky oxblood leather X-shaped binding in the LOWER LEFT and rises diagonally to a small but recognizable bone skull at the UPPER RIGHT tip. A continuous gently crooked warm ash-gray bone stick with a dark taupe shadow edge, big bright off-white highlight steps, at least 2 chunky pixels thick along its entire length, and one small ocher rope knot at the middle. At its upper right end is ONE tiny iconic simplified SQUARE ivory skull, about 5 by 5 bold pixel blocks, looking toward viewer, dark outline, two clearly separated vivid bright lime green single square eyes with a dark bridge pixel between them, a little black nose and squared jaw. A few ocher pixels of binding beneath the skull.
+The dominant CURVED REAPER BLADE is at the opposite lower-left end. It arcs UP along the far LEFT edge of the canvas, then turns inward toward the top centre, tapering to a SINGLE acute point near the upper middle. This is a thick dark charcoal crescent with a bright silver sharpened stair-stepped inner edge and a few separate bright blood-red square flecks on the black metal. A very short reverse spike pokes below the leather binding. Keep a generous open transparent wedge between the blade and the shaft. Fill the image with the entire silhouette, all ends fully visible, minimum margins. Recognizable scythe with a skull at the tip of its long shaft.
+Crisp economical retro pixel art. Big flat solid color blocks. One consistent pixel grid, strongly stepped edges, hard opaque pixels. No small details, fine lines, smooth shading, gradients, glow halos, blur, antialiasing, extra objects, spirits or particles, scenery, lettering or interface. No border, cast shadow, background, checkerboard or frame.
+
+Inventory export
+Nearest-neighbor sample centres in the 1254 x 1254 source, from top left.
+X = 69,111,170,251,352,411,497,608,722,808,895,991,1056,1100,1146,1207
+Y = 82,167,202,257,292,388,471,569,624,716,805,857,919,998,1096,1173
+Keep original RGB for alpha >= 128 at full opacity. Clear the rest.
+16 x 16 RGBA - src/main/resources/assets/broom_addon/textures/item/blood_scythe.png
+16x nearest preview - art/blood_scythe/blood_scythe_256.png

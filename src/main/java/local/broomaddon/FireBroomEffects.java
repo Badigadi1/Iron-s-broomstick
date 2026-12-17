@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class FireBroomEffects {
     private static final ResourceLocation TEXTURE = BroomAddon.id("textures/entity/fire_broom_fx.png");
+    private static final RenderType FLAME_RENDER_TYPE = BroomRenderer.emissiveEffect("broom_addon_flame", TEXTURE);
     // Each 128x160 frame holds eight wake layers, three end-on views and the four candle planes.
     private static final Strip[] LAYERS = {
         wake(0, 0, -.644, .254, 0, -2.085, .319, 0, .607),
@@ -48,14 +49,14 @@ final class FireBroomEffects {
     private static Strip candle(int i, double x, double y, double z, double height) {
         return new Strip(new Vec3(-x, z, y), new Vec3(-x, z + height, y),
                 i % 2 == 0 ? new Vec3(0, 0, .048) : new Vec3(-.046, 0, 0),
-                84 + 14 * (i % 2), 128 + 9 * (i / 2), 14, 9);
+                84 + 14 * (i % 2), 128 + 9 * (i / 2), 14, 9, true);
     }
 
     static void render(BroomEntity broom, float yaw, float partialTick, PoseStack.Pose pose, MultiBufferSource buffers, Vec3 camera) {
         int frame = (int) (((broom.tickCount % 80) + partialTick) * 1.2) % 96;
         int x = (frame % 12) * 128;
         int y = (frame / 12) * 160;
-        VertexConsumer vertices = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE, false));
+        VertexConsumer vertices = buffers.getBuffer(FLAME_RENDER_TYPE);
         for (Strip layer : LAYERS) {
             layer.draw(pose, vertices, x, y, 255);
         }
@@ -70,10 +71,14 @@ final class FireBroomEffects {
         }
     }
 
-    private record Strip(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int u, int v, int width, int height) {
+    private record Strip(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int u, int v, int width, int height, boolean verticalUv) {
         Strip(Vec3 start, Vec3 end, Vec3 span, int u, int v, int w, int h) {
+            this(start, end, span, u, v, w, h, false);
+        }
+
+        Strip(Vec3 start, Vec3 end, Vec3 span, int u, int v, int w, int h, boolean verticalUv) {
             this(start.subtract(span.scale(.5)), end.subtract(span.scale(.5)),
-                    end.add(span.scale(.5)), start.add(span.scale(.5)), u, v, w, h);
+                    end.add(span.scale(.5)), start.add(span.scale(.5)), u, v, w, h, verticalUv);
         }
 
         void draw(PoseStack.Pose pose, VertexConsumer out, int x, int y, int alpha) {
@@ -82,9 +87,10 @@ final class FireBroomEffects {
             float top = (y + v + .1F) / 1280;
             float bottom = (y + v + height - .1F) / 1280;
             vertex(pose, out, a, left, bottom, alpha);
-            vertex(pose, out, b, right, bottom, alpha);
+            // Candle start/end follow height, while wake start/end follow the horizontal tile axis.
+            vertex(pose, out, b, verticalUv ? left : right, verticalUv ? top : bottom, alpha);
             vertex(pose, out, c, right, top, alpha);
-            vertex(pose, out, d, left, top, alpha);
+            vertex(pose, out, d, verticalUv ? right : left, verticalUv ? bottom : top, alpha);
         }
 
         private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 pos, float u, float v, int alpha) {

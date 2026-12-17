@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " BR",
+    " WM",
+    "VM "
+  ],
+  "key": {
+    "B": { "item": "minecraft:bone" },
+    "R": { "item": "irons_spellbooks:blood_rune" },
+    "W": { "item": "broom_addon:witch_broom" },
+    "M": { "item": "irons_spellbooks:magic_cloth" },
+    "V": { "item": "irons_spellbooks:blood_vial" }
+  },
+  "result": {
+    "id": "broom_addon:blood_broom",
+    "count": 1
+  }
+}
