@@ -1,0 +1,15 @@
+Blood scythe - approved v3 study
+
+Source image - blood_scythe_spatter.png
+Reference - кровь реф.png
+Generator - built-in ImageGen
+
+Use case: stylized-concept. A square flat game texture for the blade of a low poly fantasy weapon. Use the supplied image solely as a reference for the natural shapes and uneven spacing of real red blood splatter. Create an original splatter texture sheet. A pure flat white background covered very sparsely with scattered matte blood splashes in dark red through fresh crimson. Top-down texture scan with zero lighting effects. Nothing else.
+Preserve the relative density and size variation of the reference. Aim for 80-85% white space. Across the WHOLE square distribute 8 to 12 separate irregular medium splashes of different sizes, some made of two or three overlapping liquid splotches coalesced together, some slightly elongated, with broken scalloped edges and little asymmetric outward spray fingers. Each has a few smaller drops and numerous fine satellite specks at random angles nearby, irregular dark red dots of greatly varied sizes. Some quieter gaps. No single central splatter. Organic clustering, no regular pattern, no large pools. Strong legible hard edges, dark rich red interiors with some natural subtle variation in pigment density like a real liquid that has hit a surface.
+No tear-drop symbols, no pointed cartoon droplets, no glossy highlights, no depth, no shadows, no drips running in long lines. No icon, no corners, no border, no UI, no lettering or graphics, no gray, no checkerboard, no other objects. Only the red splatter texture on pure white.
+
+Blender 5.3.1
+The blade uses blood_scythe_spatter_64x128.png, packed in blood_scythe_study_v3.blend.
+Only the spatter was baked from the mapped source to a 64 x 128 grid with nearest sampling.
+The blade UV coordinates are U = (Y + 21) / 11 and V = (Z + 14.5) / 22 in mesh space.
+Use Closest interpolation for the spatter. The steel and cutting edge retain their original materials.
