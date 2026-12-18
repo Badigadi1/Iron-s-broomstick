@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": ["minecraft:brown_mushroom", "minecraft:red_mushroom"] },
+          { "items": "irons_spellbooks:nature_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "broom_addon:magic_stick" },
+          { "items": "minecraft:poisonous_potato" },
+          { "items": "broom_addon:enchanted_wheat" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "broom_addon:nature_broom"
+      }
+    }
+  },
+  "requirements": [
+    ["ingredients", "crafted"]
+  ],
+  "rewards": {
+    "recipes": ["broom_addon:nature_broom"]
+  }
+}

@@ -4,12 +4,15 @@ import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -24,6 +27,19 @@ public final class BroomClient {
 
     @EventBusSubscriber(modid = BroomAddon.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
+        @SubscribeEvent
+        public static void registerWindBuffer(RegisterRenderBuffersEvent event) {
+            // The shared entity buffer flushes before the OBJ item sheet. Draw wind
+            // after the solid model so translucent texels cannot punch holes in it.
+            event.registerRenderBuffer(BloodBroomEffects.WIND);
+            event.registerRenderBuffer(NatureBroomEffects.SWIRL);
+        }
+
+        @SubscribeEvent
+        public static void registerNatureFlight(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((ResourceManagerReloadListener) NatureBroomEffects::reload);
+        }
+
         @SubscribeEvent
         public static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(BroomAddon.BROOM_ENTITY.get(), BroomRenderer::new);

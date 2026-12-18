@@ -2,14 +2,15 @@
 import bpy
 import bmesh
 import re
-from math import pi, sin, cos, radians
+from math import pi, sin, cos, radians, atan2, ceil
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import convex_hull_2d
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 assets = root / 'src/main/resources/assets/broom_addon'
-stage = root / '.tmp/blood_addon'
+stage = root / '.tmp/blood_export'
 stage.mkdir(parents=True, exist_ok=True)
 assert bpy.app.background and Path(bpy.data.filepath).name == 'blood_scythe_study_v3.blend'
 source = bpy.data.collections['Blood scythe']
@@ -19,15 +20,32 @@ scene.render.engine = 'CYCLES'
 scene.cycles.samples = 1
 scene.render.dither_intensity = 0
 
-# Bake the source shaders onto swatches. Keep the original spatter UVs on the left.
-materials = sorted({m for ob in source.all_objects for m in ob.data.materials}, key=lambda m: m.name)
+# Keep the bone's warm grey hue as the palette gets lighter. Retain the
+# original blood mask and change its ramp independently of the steel.
+def recolor(name, colors, ramp='Color Ramp'):
+    stops = bpy.data.materials[name].node_tree.nodes[ramp].color_ramp.elements
+    assert len(stops) == len(colors)
+    for stop, rgb in zip(stops, colors):
+        c = [value / 255 for value in bytes.fromhex(rgb)]
+        stop.color = [x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in c] + [1]
+
+recolor('Ash bone', ['77776a', '8c8a7a', 'a09c8a', 'afac99', 'bab6a2', 'd0cdba'])
+recolor('Polished bone', ['8c8a7a', 'afac99', 'bab6a2', 'd0cdba'])
+recolor('Hemp', ['34271f', '49372b', '604735', '775939', '876946'])
+recolor('Hemp highlight', ['513e2c', '725439', '906e47', 'a6865b'])
+recolor('Bloodsteel - spatter', ['49060c', '740812', '9f101b', 'bc1521', 'd92c34'], 'Color Ramp.001')
+
+# Bake only the materials used by the game. Keep the original spatter UVs on the left.
+solid = [ob for ob in source.all_objects if not ob.name.startswith(('Cord', 'Lashing -'))]
+materials = sorted({m for ob in solid for m in ob.data.materials} |
+                   {bpy.data.materials[n] for n in ('Hemp', 'Hemp highlight')}, key=lambda m: m.name)
 steel = bpy.data.materials['Bloodsteel - spatter']
 materials.remove(steel)
 materials.insert(0, steel)
-assert len(materials) == 15
+assert len(materials) == 11
 assert materials[1].name == 'Ash bone'
 tiles = [(0, 0, 64, 128), (64, 0, 64, 32)] + [
-    (64 + 16*(i%4), 32 + 24*(i//4), 16, 24) for i in range(13)]
+    (64 + 16*(i%4), 32 + 24*(i//4), 16, 24) for i in range(len(materials)-2)]
 atlas = bpy.data.images.new('blood_broom.png', width=128, height=128, alpha=False)
 verts = []
 for m, (x, y, w, h) in zip(materials, tiles):
@@ -61,7 +79,7 @@ scene.collection.objects.link(panel)
 bpy.context.view_layer.objects.active = panel
 panel.select_set(True)
 bpy.ops.object.bake(type='EMIT', margin=1, uv_layer='Bake')
-atlas.filepath_raw = str(assets/'textures/block/blood_broom.png')
+atlas.filepath_raw = str(stage/'blood_broom.png')
 atlas.file_format = 'PNG'
 atlas.save()
 atlas.pack()
@@ -118,18 +136,15 @@ def add_part(name, mesh, matrix):
     group.objects.link(part)
     return part
 
-skull = []
-for ob in source.all_objects:
-    if not ob.name.startswith('Cord'):
-        part = add_part(ob.name, ob.data.copy(), ob.matrix_world)
-        if ob.name in bpy.data.collections['05 - Skull'].objects:
-            skull.append(part)
+parts = [add_part(ob.name, ob.data.copy(), ob.matrix_world) for ob in solid]
 
-def rope(points, radius=.2, sides=6, name='Rope'):
-    vs,fs = [],[tuple(reversed(range(sides)))]
+def rope(points, radius=.2, sides=6, name='Rope', closed=False):
+    vs,fs = [],[] if closed else [tuple(reversed(range(sides)))]
     ref = (points[1]-points[0]).orthogonal().normalized()
     for i,pt in enumerate(points):
-        if i == 0:
+        if closed:
+            tangent = ((pt-points[i-1]).normalized() + (points[(i+1)%len(points)]-pt).normalized()).normalized()
+        elif i == 0:
             tangent = (points[1]-pt).normalized()
         elif i == len(points)-1:
             tangent = (pt-points[i-1]).normalized()
@@ -146,7 +161,12 @@ def rope(points, radius=.2, sides=6, name='Rope'):
             if i:
                 a,b = sides*i+j,sides*i+(j+1)%sides
                 fs.append((a-sides,b-sides,b,a))
-    fs.append(tuple(range(len(vs)-sides,len(vs))))
+    if closed:
+        for j in range(sides):
+            a,b = len(vs)-sides+j,len(vs)-sides+(j+1)%sides
+            fs.append((a,b,(j+1)%sides,j))
+    else:
+        fs.append(tuple(range(len(vs)-sides,len(vs))))
     tube = bpy.data.meshes.new('Cord')
     tube.from_pydata(vs,[],fs)
     tube.materials.append(bpy.data.materials['Hemp'])
@@ -155,44 +175,111 @@ def rope(points, radius=.2, sides=6, name='Rope'):
         face.material_index = int(face.index % (sides+1) == 2)
     return add_part(name,tube,Matrix.Identity(4))
 
-# Preserve the original joint and collar. The study's remaining strands follow
-# a bevel modifier which is absent on the in-game, square-sided cranium.
-cords = sorted([ob for ob in source.all_objects if ob.name.startswith('Cord')], key=lambda ob: ob.name)
-assert cords[27].name == 'Cord.027'
-for k in range(0,27,3):
-    strands = cords[k:k+3]
-    n = len(strands[0].data.vertices)//6
-    assert all(len(s.data.vertices)==6*n for s in strands)
-    centers = [sum((s.matrix_world @ s.data.vertices[i*6+j].co for s in strands for j in range(6)), Vector())/18 for i in range(n)]
-    rope(centers[:-1:8]+[centers[-1]], sides=4)
+# A taut turn follows the convex section of the actual low-poly parts. Include
+# the whole thickness of the cord so sloping corners cannot pierce its sides.
+def wrap(name, bodies, center, degrees, offset, radius, bridge=0):
+    angle = radians(degrees)
+    along = Vector((0,cos(angle),sin(angle)))
+    normal = Vector((0,-sin(angle),cos(angle)))
+    origin = Vector(center) + offset*normal
+    cloud = []
+    for ob in bodies:
+        pts = [ob.matrix_world @ p.co - origin for p in ob.data.vertices]
+        for edge in ob.data.edges:
+            a,b = (pts[i] for i in edge.vertices)
+            lo,hi = a.dot(normal), b.dot(normal)
+            for p,d in [(a,lo),(b,hi)]:
+                if abs(d) <= radius:
+                    cloud.append(Vector((p.x,p.dot(along))))
+            for cut in (-radius,radius):
+                if min(lo,hi) < cut < max(lo,hi):
+                    p = a.lerp(b,(cut-lo)/(hi-lo))
+                    cloud.append(Vector((p.x,p.dot(along))))
+    poly = [cloud[i] for i in convex_hull_2d(cloud)]
+    assert len(poly) >= 3, name
+    # Outward arcs keep the inner edges of each tube clear even at square corners.
+    if sum(a.cross(b) for a,b in zip(poly,poly[1:]+poly[:1])) < 0:
+        poly.reverse()
+    path = []
+    for i,p in enumerate(poly):
+        a,b = p-poly[i-1], poly[(i+1)%len(poly)]-p
+        start = atan2(-a.x,a.y)
+        sweep = atan2(a.cross(b),a.dot(b))
+        count = max(1,ceil(sweep/radians(32)))
+        for j in range(count+1):
+            t = start+sweep*j/count
+            x,y = p + (radius+.018)*Vector((cos(t),sin(t)))
+            v = origin + Vector((x,0,0)) + y*along
+            if not path or (path[-1]-v).length > .045:
+                path.append(v)
+    if (path[0]-path[-1]).length < .045:
+        path.pop()
+    if bridge:
+        # Rise over the other pair at the crossing, then return to the bone at the corners.
+        lifted = []
+        for a,b in zip(path,path[1:]+path[:1]):
+            n = max(1, ceil(abs((b-a).dot(along))/.4))
+            for j in range(n):
+                p = a.lerp(b, j/n)
+                distance = abs((p-origin).dot(along))
+                p.x += bridge * max(-1,min(1,p.x/1.1)) * max(0,min(1,(1.8-distance)/.95))
+                lifted.append(p)
+        path = lifted
+    return rope(path, radius, name=name, closed=True)
 
-# Mirror the two continuous ties across the crown and underside. The second
-# strand passes over the first at each temple, held together by two turns.
+hock,fore,blade = (bpy.data.objects[n] for n in ('Hock','Forebone','Reaper blade'))
+joint = [ob for ob in solid if 'ondyle' in ob.name] + [hock,fore]
+assert len(joint) == 10
 harness = []
-for path in [
-    [(1.02,12.25,-5.1), (2.03,12.43,-5.1), (2.30,12.49,-5.02),
-     (2.39,12.72,-4.85), (2.39,13.84,-3.49), (2.39,15.28,-1.73),
-     (2.32,15.42,-1.47), (2.09,15.45,-1.385)],
-    [(1.02,12.3,-4.63), (1.45,12.36,-3.16), (1.98,12.43,-2.36),
-     (2.28,12.49,-2.23), (2.39,12.8,-2.36), (2.43,13.22,-2.82),
-     (2.77,13.74,-3.45), (2.77,13.95,-3.81), (2.39,14.31,-4.75),
-     (2.39,14.48,-5.49), (2.32,14.49,-5.75), (2.08,14.49,-5.84)]
-]:
+for angle,bridge in [(32,0),(-32,.365)]:
+    for side in (-1,1):
+        harness.append(wrap('Blade cross', [blade,hock], (0,-18.48,0), angle, side*.189, .17, bridge))
+for angle,bridge in [(25,0),(103,.317)]:
+    for side in (-1,1):
+        harness.append(wrap('Joint cross', joint, (0,-1.62,-4.86), angle, side*.173, .15, bridge))
+for offset in (-.19,.19):
+    harness.append(wrap('Collar', [fore], (0,11.46,-5.16), 101.5, offset, .17))
+
+# One continuous rear cord from temple to temple. It turns underneath the collar
+# and meets the two forward branches at each knot, with no rear forks.
+def mirrored(name, path, radius):
     half = [Vector(p) for p in path]
-    harness.append(rope(half + [Vector((-x,y,z)) for x,y,z in reversed(half)], .19, name='Skull tie'))
+    harness.append(rope(half + [Vector((-x,y,z)) for x,y,z in reversed(half)],radius,name=name))
+
+mirrored('Skull rear', [
+    (2.43,13.89,-3.61), (2.385,12.76,-3.92), (2.34,12.59,-4.01),
+    (2.19,12.45,-4.12), (1.96,12.43,-4.26), (1.23,12.14,-4.92),
+    (1.21,12.19,-5.72), (.79,12.25,-6.19), (.57,12.26,-6.25)], .18)
+mirrored('Skull crown', [
+    (2.44,13.81,-3.59), (2.39,15.28,-1.73), (2.32,15.42,-1.47),
+    (2.09,15.45,-1.385)], .19)
+mirrored('Skull base', [
+    (2.51,13.81,-3.53), (2.39,14.31,-4.75), (2.39,14.48,-5.49),
+    (2.32,14.49,-5.75), (2.08,14.49,-5.84)], .19)
 for sign in (-1,1):
-    for z in (-3.38,-3.68):
+    for z in (-3.46,-3.73):
         turn = [Vector((sign*x,y,z)) for x,y in [
-            (2.36,13.58), (2.53,13.41), (2.84,13.44), (2.99,13.65),
-            (2.99,14.06), (2.84,14.25), (2.53,14.26), (2.36,14.08)]]
-        harness.append(rope(turn, .135, name='Knot'))
+            (2.34,13.56), (2.58,13.51), (2.77,13.62), (2.80,13.95),
+            (2.69,14.14), (2.49,14.18), (2.34,14.09)]]
+        harness.append(rope(turn, .136, name='Temple knot'))
 
 def surface(ob):
-    return BVHTree.FromPolygons([v.co for v in ob.data.vertices], [p.vertices[:] for p in ob.data.polygons])
+    mesh = ob.data
+    mesh.calc_loop_triangles()
+    return BVHTree.FromPolygons([v.co for v in mesh.vertices],
+                                [p.vertices[:] for p in mesh.loop_triangles], all_triangles=True)
 
-for bone in skull:
-    for strand in harness:
-        assert not surface(bone).overlap(surface(strand)), (bone.name, strand.name)
+surfaces = [(ob.name, surface(ob)) for ob in parts]
+hits = []
+turns = []
+for strand in harness:
+    tube = surface(strand)
+    hits.extend((strand.name,name) for name,body in surfaces if tube.overlap(body))
+    if strand.name.startswith(('Joint cross','Blade cross','Collar','Skull rear')):
+        hits.extend((strand.name,name) for name,other in turns if tube.overlap(other))
+        turns.append((strand.name,tube))
+assert not hits, ('Lashing intersection', hits)
+print('Checked', len(harness), 'cords against', len(parts), 'solid parts')
 
 bpy.context.view_layer.update()
 for ob in group.objects:
@@ -226,9 +313,11 @@ for i, j, k in triangles:
             assert any(2*abs(x) <= w and low <= y <= high and back <= z <= front
                        for w,low,high,back,front in parts), ('Outside blood_broom hitboxes', x, y, z)
 (assets/'models/entity/blood_broom.obj').write_bytes(path.read_bytes())
+atlas.filepath_raw = str(assets/'textures/block/blood_broom.png')
+Path(atlas.filepath_raw).write_bytes((stage/'blood_broom.png').read_bytes())
 for old in list(bpy.data.scenes):
     if old!=scene:
         bpy.data.scenes.remove(old)
 bpy.data.orphans_purge(do_recursive=True)
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'content/models/blood_broom_v2.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'content/models/blood_broom_v3.blend'),compress=True)

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " MR",
+    " WS",
+    "PH "
+  ],
+  "key": {
+    "M": [
+      { "item": "minecraft:brown_mushroom" },
+      { "item": "minecraft:red_mushroom" }
+    ],
+    "R": { "item": "irons_spellbooks:nature_rune" },
+    "W": { "item": "broom_addon:witch_broom" },
+    "S": { "item": "broom_addon:magic_stick" },
+    "P": { "item": "minecraft:poisonous_potato" },
+    "H": { "item": "broom_addon:enchanted_wheat" }
+  },
+  "result": {
+    "id": "broom_addon:nature_broom",
+    "count": 1
+  }
+}

@@ -58,6 +58,9 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
 
     @Override
     public boolean shouldRender(BroomEntity broom, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        if (broom.variant() == BroomVariant.NATURE) {
+            return broom.shouldRender(x, y, z) && frustum.isVisible(broom.boundsWithParts().inflate(1.05));
+        }
         if (broom.variant() == BroomVariant.BLOOD) {
             return broom.shouldRender(x, y, z) && frustum.isVisible(broom.boundsWithParts().inflate(0.85));
         }
@@ -83,6 +86,8 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
         pose.popPose();
         if (broom.hasFireEffects()) {
             FireBroomEffects.render(broom, heading, partialTick, pose.last(), buffers, entityRenderDispatcher.camera.getPosition());
+        } else if (broom.variant() == BroomVariant.NATURE && broom.isFlying()) {
+            NatureBroomEffects.render(broom, heading, partialTick, pose.last(), buffers, entityRenderDispatcher.camera);
         }
         pose.popPose();
         if (broom.variant() == BroomVariant.BLOOD && broom.isFlying()) {

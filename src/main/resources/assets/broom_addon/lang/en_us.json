@@ -5,6 +5,7 @@
   "item.broom_addon.witch_broom": "Magic Broom",
   "item.broom_addon.fire_broom": "Fire Broom",
   "item.broom_addon.blood_broom": "Blood Broom",
+  "item.broom_addon.nature_broom": "Nature Broom",
   "tooltip.broom_addon.number": "%1$s.%2$s",
   "tooltip.broom_addon.maximum": "Max speed %s blocks/s",
   "tooltip.broom_addon.turn": "Turn rate %s°/s",

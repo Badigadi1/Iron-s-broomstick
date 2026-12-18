@@ -1,6 +1,7 @@
 package local.broomaddon;
 
 import java.util.List;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,6 +47,7 @@ public final class BroomEntity extends Entity {
     private int rotationSteps;
     private BroomVariant variant = BroomVariant.MAGIC;
     private BloodBroomAttack bloodAttack;
+    private int feedingTicks;
     private final BroomHitbox[] hitboxes;
 
     public BroomEntity(EntityType<? extends BroomEntity> type, Level level) {
@@ -178,6 +180,11 @@ public final class BroomEntity extends Entity {
                     bloodAttack = new BloodBroomAttack();
                 }
                 bloodAttack.sweep(this, rider, position().subtract(start));
+            } else if (variant == BroomVariant.NATURE && ++feedingTicks >= 15 * SharedConstants.TICKS_PER_SECOND) {
+                feedingTicks = 0;
+                if (rider.getFoodData().needsFood()) {
+                    rider.getFoodData().eat(1, 0);
+                }
             }
         }
     }
@@ -245,11 +252,20 @@ public final class BroomEntity extends Entity {
 
         double angle = getYRot() * Mth.DEG_TO_RAD;
         Vec3 requested = new Vec3(-Math.sin(angle) * speed, vertical, Math.cos(angle) * speed);
-        Vec3 allowed = collideBoundingBox(this, requested, envelope, level(), List.of());
+        boolean inLeaves = variant == BroomVariant.NATURE
+                && NatureBroomFlight.touchesLeaves(level(), envelope.expandTowards(requested));
+        Vec3 allowed = inLeaves ? NatureBroomFlight.collide(this, requested, envelope)
+                : collideBoundingBox(this, requested, envelope, level(), List.of());
         if (Math.abs(requested.x - allowed.x) > 1.0E-6 || Math.abs(requested.z - allowed.z) > 1.0E-6) {
             speed = 0;
         }
-        move(MoverType.SELF, allowed);
+        if (inLeaves) {
+            // Entity.move would repeat the block sweep and stop at the very same leaves.
+            setPos(position().add(allowed));
+            tryCheckInsideBlocks();
+        } else {
+            move(MoverType.SELF, allowed);
+        }
         rider.fallDistance = 0;
     }
 
@@ -380,6 +396,7 @@ public final class BroomEntity extends Entity {
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         bloodAttack = null;
+        feedingTicks = 0;
         input = null;
         speed = 0;
     }

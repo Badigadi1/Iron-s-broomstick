@@ -1,0 +1,19 @@
+Built-in ImageGen
+Image 1 - art/nature_broom/nature_broom_v4_right.png
+Image 2 - art/fire_broom/fire_broom_256.png
+Output - art/nature_broom/icon_source.png
+
+Use case: style-transfer. Adapt the original nature broom in image 1 into ONE tiny pixel-art inventory item sprite. Image 1 is the exact subject. Image 2 is the inventory style and diagonal layout template only, showing the huge pixel size. Replace all fire, candles and charred bristles from image 2 with the green leaf broom and deer skull of image 1.
+
+Square, real transparent alpha. A true 16 by 16 pixel sprite blown up by nearest neighbor to fill the whole canvas. Only SIXTEEN giant square blocks across the entire picture. Absolutely minimal, deliberate pixel clusters, hard edges. Each unit square is 1/16 of the canvas width. No grid lines. One continuous silhouette diagonally ascending from the lower left corner to the upper right corner, all endpoints visible, almost zero margins.
+
+LOWER LEFT: a wide flared sweeping bundle of vivid green oak leaves in three stepped lobes pointing down and left. The green broom tail takes about 7 by 7 huge pixels. Forest green shadow, leaf green and lime highlight, with a bright golden-yellow maple leaf accent represented by a tiny cluster of only 2 to 3 blocks on the green. A dark brick red thorn-vine binding forms one thick band across the neck. MIDDLE: a straight, unmistakable exposed chestnut pine stick running diagonally up-right, continuous, two solid chunky pixels thick with a deep brown shadow edge and a couple of moss green blocks. UPPER RIGHT: tied to the tip is a tiny, very readable ivory deer skull in side profile, slightly oversized, short tapered cream muzzle facing RIGHT, one intense orange amber eye pixel in a dark socket, dark nostril. Brown forked antlers branch up and LEFT against open transparent space at the very top. Simple chunky Y shapes. Keep enough clear shaft between skull and leaves to read unmistakably as a broom.
+
+Strictly flat retro game pixel art. Just a handful of colors. Bold solid square steps like the second image. No thin outlines, fine detail, gradients, antialiasing, glow, fireflies, sparks, fire, shadow on the ground, detached flecks, background color, checker pattern, frame, text, letters, labels, or extra objects.
+
+Nearest-neighbor sample centres in the 1254 x 1254 source, from top left.
+X = 48,155,205,308,365,417,525,622,728,835,887,993,1056,1103,1147,1203
+Y = 84,126,185,239,333,390,430,503,607,708,795,866,931,979,1084,1193
+Keep original RGB for alpha >= 128 at full opacity. Clear the rest.
+16 x 16 RGBA - src/main/resources/assets/broom_addon/textures/item/nature_broom.png
+16x nearest preview - art/nature_broom/nature_broom_256.png
