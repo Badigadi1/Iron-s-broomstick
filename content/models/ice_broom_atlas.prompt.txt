@@ -1,0 +1,30 @@
+Встроенный ImageGen. Атлас для Blender. Основа модели - art/ice_broom/ice_broom_polar_night_v2.png, совпадает с присланным скриншотом. Атлас создан по тексту без входных изображений. Исходник - ice_broom_atlas.png, уменьшен до ice_broom_128.png ближайшим соседом. Орнамент, расположение полос бересты и свечение заданы в 3D.
+
+Сцена ice_broom_v1.blend. По просьбе автора на краях четырёх стёкол есть иней, на нижних углах по одной сосульке. Две сосульки на крыше сохранены. Для экспорта брать коллекцию 01  Ice broom без студийных фасок. Материал Broom, текстура упакована. Свечение стекла в Blender задаёт нижняя левая область атласа. OBJ сам по себе свечение не передаёт.
+Над землёй оставлено 0,020 блока. Верх ручки в центре на Z = 0,408, посадка 0,455 блока. В Blender проверены сетка, UV, посадка без пересечений, повторное открытие и пробный экспорт OBJ на 15092 треугольника. В аддон модель не добавлялась.
+
+Сцена ice_broom_v2.blend. По разметке автора два загнутых конца веток заменены развилками с тремя и двумя кончиками. Текстура, фонарь, остальная геометрия и посадка сохранены. Проверены крепления отростков, сетка, UV, манекен и пробный экспорт OBJ на 15336 треугольников после повторного открытия. Ракурсы собраны в art/ice_broom/ice_broom_v2_views.png.
+
+Use case: stylized-concept
+Create a single square albedo texture atlas for a winter birch broom in a pixel art voxel game. This is a technical 2D asset only. A 4 by 4 array of exactly SIXTEEN equally sized square seamless texture swatches, covering every pixel of the canvas. Every tile is exactly one quarter of the total width and height, perfectly aligned at 25%, 50%, 75%. No empty space, border, gaps, margins or grid lines. Every material is shown straight-on, edge to edge, flat diffuse light. Classic chunky game pixel art with clean crisp hard square pixels, each swatch at about 20 by 20 logical pixels. Restrained irregular pixel clusters, 4-6 related colors per swatch. No outlines, perspective, beveled edges, bevel shading or shadows. 
+TOP ROW, left to right:
+1) Very pale warm birch bark, creamy ecru vanilla base with a few scattered thin short dark chocolate horizontal rectangular dashes. 
+2) Warm cream and light caramel wood with very subtle broken horizontal light tan grain, light honey streaks. No dark marks. 
+3) Very dark smoky brown winter twig bark, muted charcoal brown with dark plum undertones, some subdued horizontal grain.
+4) Blackened old wrought iron with a subtle warm umber tint and muted metallic variations, very dark.
+SECOND ROW, left to right:
+1) Pristine bright white snow, near pure white with very sparse pale blue-gray pixels. 
+2) Luminous very pale icy sky blue frost with a few white ice flecks.
+3) Bright light glacial cornflower blue ice with sky blue cyan highlights.
+4) Deeper saturated medium blue glacier ice with some lighter azure facets.
+THIRD ROW, left to right:
+1) Rich crimson red wool. Subtle pixel weave. No pattern or embroidery.
+2) Deep dark wine red wool with restrained subtle burgundy flecks. 
+3) Vibrant candy scarlet rowan berry red subtle red-on-red pixel texture, no actual berries.
+4) Creamy warm white ivory wool with a few off-white flecks.
+BOTTOM ROW, left to right:
+1) A square patch of radiant amber yellow lantern glass. A bright pale buttery yellow square glowing in the center gradually turns to golden yellow then dark amber orange at the perimeter in chunky pixel steps. No frame or lines.
+2) Warm golden honey orange.
+3) Deep espresso dark brown, subtly mottled.
+4) Weathered dark bronze metal with understated copper reflections.
+Only material patches. No illustrations, writing, objects, symbols or watermark.
