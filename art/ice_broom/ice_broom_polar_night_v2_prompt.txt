@@ -1,0 +1,17 @@
+Ледяная метла. Рабочий концепт «Полярная ночь», версия 2.
+Выбранное автором направление - «Полярная ночь». Для моделирования использовать этот лист.
+Рабочий лист - art/ice_broom/ice_broom_polar_night_v2.png
+Исходный лист для редактирования (Image 1) - art/ice_broom/ice_broom_polar_night.png
+Встроенный ImageGen, непрозрачный фон, 1536x1024.
+
+По просьбе автора на ступенчатой крышке фонаря лежит снег, с краёв свисают две короткие сосульки. Звено подвеса и янтарные стёкла остаются открытыми. Сохранены берёзовая ручка, красная обмотка, узорная обвязка, ветви со снегом и грозди рябины.
+При моделировании сверить подвес и крышку по крупному виду, положение фонаря по профилю, ширину метёлки по торцу. Проверить просвет под сосульками метёлки и посадку всадника в Blender.
+
+Запрос для ImageGen
+
+Use case: precise-object-edit
+Edit the supplied Image 1, our approved Polar Night broom sheet. This is a tiny local edit on the two visible lantern ROOFS only. Return the entire original three-view landscape image with the same framing at 1536x1024. Everything outside the two lantern roofs should look identical to Image 1.
+
+On the little hanging lantern at upper right, add a thin uneven layer of fresh white snow resting ON TOP of its dark stepped metal roof, around the foot of the suspension link. Let the snow follow the stepped shape of the roof and overhang the outer rim just a little. Give it a crisp white top and a pale icy blue edge in the same chunky pixel style as the existing snow on the brush. Hang two very small pale blue faceted icicles of unequal length straight down from the snowy eaves, one on each outer corner, short enough that the glowing golden window remains clearly exposed. Each is only about a quarter of the window height. Leave some dark iron trim visible below the snow. Keep the black hanging link fully exposed, visibly connecting to the handle. Make this exact same subtle change to the roof of the smaller lantern in the lower side elevation. The lantern is hidden behind the brush in the small rear view, leave that view untouched.
+
+Strict preservation: retain the lantern body, amber light, orange glass panes, dark frame, base, size and position. Keep the exact existing broom, icy twigs and their snow, icicles and berries, red patterned binding, pale birch shaft, red grip, wooden hook and chain link. Preserve all object proportions, silhouettes, colors, lighting, shadows, render style, warm neutral studio ground, original margins and camera angles. No added snow anywhere except on the lantern roofs. No falling snow, no extra props, no close-ups, text or borders.
