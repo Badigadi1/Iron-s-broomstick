@@ -1,0 +1,49 @@
+Встроенный ImageGen, прозрачный фон.
+Референс 1 - утверждённые проекции art/holy_broom/winged_quill/winged_quill_v3.png
+Референс 2 - масштаб пикселей и композиция art/fire_broom/fire_broom_256.png
+
+Create ONE extremely low resolution 16 x 16 pixel art inventory sprite of the Holy Broom, an angel-winged black and gold quill pen. Reference 1 is the design of the object, shown from different angles. Use only its one main object, in the resting pose. Reference 2 shows the desired enormous pixels, level of simplification and 45 degree diagonal layout ONLY. No flames, no candles, no wood.
+Square PNG with genuine transparent alpha. Imagine a canvas only SIXTEEN giant square pixels wide and SIXTEEN high, enlarged by nearest neighbour. Each pixel is 1/16 of the canvas width. Make bold beautiful intentional clusters of huge solid color pixels. No small detail. NO visible grid. Single flat side-view sprite filling the canvas, rising diagonally from very bottom left to very top right.
+The lower left end is a lush compact folded pair of angel wings pointing toward bottom left, forming the broom tail. A wing-shaped fan of bright ivory WHITE layered feathers, warm gray shading under the white, with a richly golden stepped outer leading edge and three distinct gold feather tips. Tail fills the lower-left 7x7 pixel area. No separated spread wings. A chunky gold collar joins it to a long narrow straight obsidian-black shaft with a single cool charcoal highlight along its upper left edge. Shaft rises as an unbroken staircase diagonal, 2 to 3 chunky blocks thick. One gold band across the black grip. Finish at upper right with a distinctive short broad, pointed golden fountain pen nib shaped like a small stepped diamond, 4x4 blocks, one single dark square ink hole near its center. Both ends fully visible, minimum margins.
+Palette restricted to ivory white, light warm grey, amber brown, rich honey gold, lemon gold highlights, charcoal, near black. High contrast dark edge shadows. Opaque painted pixels, transparent negative space. No other objects, no lettering, no background, no checkerboard, no frame, no particles, no floating details, no halo, no glow, no shadow on background, no gradients, no smooth lines, no antialiasing, no 3D render.
+
+Исходник - art/holy_broom/icon_source.png
+Иконка - src/main/resources/assets/broom_addon/textures/item/holy_broom.png
+Превью - art/holy_broom/holy_broom_256.png
+
+Выборка ближайшим соседом из 1254 x 1254 в 16 x 16 RGBA. Начало координат в левом верхнем углу, отсчёт с нуля. Для каждого пикселя при A >= 128 сохраняется исходный RGB и устанавливается A = 255, иначе RGBA = (0,0,0,0). Превью увеличено в 16 раз ближайшим соседом.
+X = 48,111,172,226,268,355,445,534,620,715,804,899,978,1038,1105,1206
+Y = 46,88,154,235,329,424,523,615,706,797,848,895,951,1043,1128,1211
+Уточнённые координаты центров для неравномерных ячеек. Слева координаты иконки, справа исходника.
+(13,3) -> (1028,235)
+(12,4) -> (980,329)
+(13,4) -> (1034,312)
+(10,5) -> (803,430)
+(11,5) -> (850,426)
+(12,5) -> (925,422)
+(11,6) -> (905,474)
+(10,7) -> (767,617)
+(9,8) -> (669,708)
+(5,9) -> (339,743)
+(6,9) -> (443,759)
+(7,9) -> (486,802)
+(8,9) -> (575,801)
+(5,10) -> (396,850)
+(7,10) -> (530,841)
+(3,11) -> (287,894)
+(4,11) -> (325,900)
+(5,11) -> (393,902)
+(6,11) -> (410,938)
+(7,11) -> (529,908)
+(1,12) -> (135,950)
+(2,12) -> (216,947)
+(3,12) -> (277,950)
+(6,12) -> (401,957)
+(7,12) -> (487,944)
+(5,13) -> (388,1038)
+(2,14) -> (147,1132)
+(4,14) -> (276,1146)
+(0,15) -> (51,1176)
+(2,15) -> (163,1203)
+(3,15) -> (223,1203)
+(4,15) -> (289,1203)
