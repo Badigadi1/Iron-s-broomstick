@@ -1,0 +1,56 @@
+Метла Святости - «Небесное перо»
+Встроенный ImageGen, непрозрачный фон, 1536 x 1024.
+Все пути к референсам указаны относительно корня проекта в порядке передачи изображений.
+
+Автор утвердил для моделирования winged_quill_v3.png.
+Крылья вытянуты и прижаты друг к другу. Для длины и высоты подъёма перьев ориентиром служит профиль внизу слева. Для зазора между крыльями используются общий вид и вид с торца.
+Референс
+1. art/holy_broom/winged_quill/winged_quill_v1.png
+
+Use case: precise-object-edit
+Edit the supplied concept sheet. The requested design revision concerns ONLY the pose and length of the wings in ALL THREE views. Re-pose this winged writing pen as if the two golden and white angel wings are gently closing together lengthwise behind the pen. Give it a graceful, streamlined, narrower and slightly longer feathered tail.
+
+Imagine two matching bird wings folded back almost against each other, facing each other like the covers of an almost closed book. Each has a long golden leading edge. They nest beside one another, attached side by side to the same rear gold cuff. Both long tips point BACKWARDS along the axis away from the nib and only a little upward. Keep their two leading edges nearly parallel and close enough to nearly touch along the top. Separate the two wings with a slim dark cleft just wide enough to identify both. The feathers should make a long pointed shape, with the longest tapered gold flight feathers sweeping back about 25 percent farther than before. Keep the beautiful stepped cascade of shorter gold primaries below, and the same two overlapping rows of warm white inside coverts. The wings still have the curved shoulders and hand-crafted volume of angel wings. Keep them three dimensional, feathered, and unmistakably a PAIR.
+
+The pose must agree between the views.
+- In the large rear three-quarter hero, look slightly down onto the folded pair so we see both long golden ridges running side by side from the same double gold collar towards the left. The nearer wing shows its full ivory and gold side, the far one peeks up behind it, visibly separated at the tips with a slim V of air. Compact closed silhouette with two tips clearly visible. Let the black pen extend up and right as in the original.
+- Lower left side profile: the wings sweep to the left like a flying bird's folded wing. Make the wings about 1.65 times as long as they are tall in profile, with a slender curved golden top edge and one long elegant pointed upper tip. Both wings overlap in perfect side view. Preserve space for the long pen handle.
+- Lower right, true rear end-on view: the width of the whole wing pair is reduced to about half its present span. Show the two wings standing almost parallel edge to edge, with the tips drawn together just above the center, leaving only a slim narrow gap and a gold square mount at the base. The overall rear silhouette should be significantly taller than it is wide. Eliminate the wide open V pose.
+
+Preserve the exact straight ink-black pen barrel, golden pixel scroll inlay on the grip, gold rings and split gold writing nib with its dark hole. Keep the square-cut ivory and honey-gold voxel materials, soft directional light, warm gray background and three-view 1536 by 1024 layout of the reference. Show the complete object in every view. No new parts, no halo, no ornaments, no text or guides.
+
+Первый эскиз - winged_quill_v1.png
+Референсы
+1. art/holy_broom/visions/holy_broom_scripture.png
+2. art/holy_broom/winged_quill/references/Рукоятка.png
+3. art/holy_broom/winged_quill/references/Wings.png
+4. art/witch_broom/witch_broom_concept_3d.png
+
+Use case: stylized-concept
+Redesign the vehicle in image 1 into ONE original Holy magic flying quill mount for a Minecraft mod. Make the finished 3D voxel concept turnaround sheet. Picture a beautiful antique black dip pen, large enough to ride astride, whose feather has been replaced by two magnificent outstretched angel wings. The entire object is the pen. No extra broom attached.
+
+Image 1 is the previous concept to change. Keep the recognizable golden writing nib, the open space for a rider, the overall rideable length and the three-view sheet. Completely remove the book, pages, ribbon, purple wood and bent stick in every view.
+Image 2 is the exact design direction for the grip and nib only. Turn its black lacquer and fine gold scrollwork into bold square-pixel inlays. Ignore its black feather, screen interface and background.
+Image 3 gives the shape, raised pose, white feather layering and gold distribution of the angel wings. Translate these into clean chunky voxel geometry. Ignore the backdrop.
+Image 4 is the project style and scale guide for the square pixels, modeling simplicity, studio lighting, composition and camera views only.
+
+Construction along one perfectly STRAIGHT axis from rear on the left to front on the right:
+At the extreme back is ONE matching pair of angel wings. Their roots are fitted into the opposite sides of one short double gold ferrule at the back end of the pen barrel. No shaft sticking out behind the wings. Both sweep rearwards, out to the sides and up. Looking directly at the tail they make the elegant, broad, symmetrical upward V of image 3 with a generous gap between their high tips. Clearly separate the two wings in the large view. Model each with a strong curved shoulder outlined in antique gold, two overlapping rows of chunky ivory-white stepped covert feathers and a fan of long, tapered, separated gold flight feathers along the entire outer edge, longest at the top. Each feather is a solid low-poly stepped slab with warm gold or cool white pixel highlights. The wings are quite large, majestic and graphic, extending back over the rear third of the silhouette, clear of the rider.
+The shaft itself is a slender straight glossy ink-black pen holder, gently faceted near-square cross-section, subtle charcoal pixel highlights, uninterrupted long black center to sit on. Close to the writing end is a short handgrip with a distinctive gold curling filigree motif inlaid in the black like image 2, framed by narrow gold bands. Finish with one unmistakable exposed leaf-shaped gold dip-pen nib, in line with the barrel, broad face up so the dark breather hole and slit leading to the fine writing point are clearly visible in the hero view. Make the nib prominent at around one eighth of the overall length. This is a functional writing nib.
+
+Landscape 1536 by 1024, seamless pale warm gray studio sheet, soft contact shadows and crisp ambient occlusion like image 1. Three complete views of this identical model, no crops or overlaps. Top two thirds a spectacular large three-quarter hero seen slightly from above and behind the wings, wings closest on the left and nib pointing away diagonally towards the upper right. Keep both wing silhouettes clear of the long visible black pen. Lower left a true orthographic SIDE elevation with wings trailing to the LEFT (the two wings overlap in exact profile), perfectly horizontal straight barrel and nib pointing RIGHT. Lower right a true orthographic REAR view along the shaft, looking straight at both gold and ivory wings framing the small central socket. Same scale relationships, feather layout, mount and colors in all views.
+Strong Minecraft art direction, buildable in Blockbench, crisp planar facets, coarse square texels with restrained color clusters, angular stair-stepped outlines, no individual feather hairs, no photorealism. No single quill plume, book, straw, wooden stick, additional wings, halo, other ornaments, writing, captions, logos, checkerboard, watermarks, character or particles.
+
+Промежуточный эскиз с раскрытыми крыльями - winged_quill_v2.png
+Референсы
+1. art/holy_broom/winged_quill/winged_quill_v1.png
+2. art/holy_broom/winged_quill/references/Wings.png
+
+Use case: precise-object-edit
+Edit the first image, the voxel dip pen vehicle sheet, for a single critical perspective correction. Preserve the two small views along the bottom as they are. They specify the real construction. Image 2 is the supporting silhouette reference for the two wings.
+
+In the big upper illustration, the wings are wrongly fused into a single downturned fan. Completely replace that fan with TWO DISTINCT TALL, UPRIGHT, MATCHING WINGS exactly as in the small lower RIGHT view of the sheet. Use that rear view wing pair as the blueprint and the pose. Show the big prop from more directly BEHIND the tail and just to the side, at the same height as the pen. The most important part of the picture is seeing the two big separate upraised wing tips in the upper half, one rising to the upper LEFT and the other rising to the upper RIGHT with plenty of empty background sky between them. The viewer should immediately see a V-shaped pair of angel wings exactly like image 2 with the same layered ivory-white centers and broad gold feather tips, rendered in the same chunky stepped cuboids as image 1.
+
+For precise placement within the large upper render, imagine a big copy of the lower-right view of the wing pair placed at the left of the sheet. Their two roots are joined low at a gold square collar with its black square end facing us, in the lower left third of the big render. Both wings extend far ABOVE the collar, one on the left side of the collar and one on the right, with their two separated highest gold feathers reaching similar heights. The tips of the shortest feathers hang only a little below the collar. Both wings have full size and volume. The long black pen barrel extends BEHIND that pair, partly occluded by the base of the right wing, and recedes to the right of the page, on a shallow upward diagonal ending with the original ornate gold grip and writing nib. Keep the whole pen and both upright wings well inside the image. Let the pen extend far enough to the right for the rider. It is OK for the near wing to hide a short bit of the black shaft at the gold cuff. Both wings must be clearly defined above the handle.
+
+Keep the beautiful existing gold nib with black slit, gold pixel scroll pattern, gold collars, perfectly straight ink-black handle, pixel art materials, soft studio shadows, neutral background and the bottom row of image 1 unchanged. Keep one hero plus the same two bottom views, identical object. Landscape 1536 by 1024. No letters, checkerboard, extra objects, extra feathers in the center, single fan, or wings hanging upside down.
