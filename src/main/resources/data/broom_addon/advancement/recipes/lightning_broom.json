@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:white_wool" },
+          { "items": "irons_spellbooks:lightning_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:arcane_ingot" },
+          { "items": "irons_spellbooks:lightning_bottle" },
+          { "items": "irons_spellbooks:magic_cloth" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "broom_addon:lightning_broom" }
+    }
+  },
+  "requirements": [["ingredients", "crafted"]],
+  "rewards": { "recipes": ["broom_addon:lightning_broom"] }
+}

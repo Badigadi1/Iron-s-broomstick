@@ -28,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
 public final class BroomRenderer extends EntityRenderer<BroomEntity> {
     private final ItemRenderer itemRenderer;
@@ -58,6 +59,9 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
 
     @Override
     public boolean shouldRender(BroomEntity broom, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        if (BroomAnimation.has(broom.variant())) {
+            return broom.shouldRender(x, y, z) && frustum.isVisible(broom.boundsWithParts().inflate(2.5));
+        }
         if (broom.variant() == BroomVariant.NATURE) {
             return broom.shouldRender(x, y, z) && frustum.isVisible(broom.boundsWithParts().inflate(1.05));
         }
@@ -79,21 +83,36 @@ public final class BroomRenderer extends EntityRenderer<BroomEntity> {
         Minecraft client = Minecraft.getInstance();
         BakedModel model = client.getModelManager().getModel(BroomClient.model(broom.variant()));
         itemRenderer.render(items.get(broom.variant()), ItemDisplayContext.NONE, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, model);
-        if (client.screen == null && client.player != null && !client.player.isSpectator() && client.player.getVehicle() != broom
-                && client.crosshairPickEntity instanceof BroomHitbox hitbox && hitbox.getParent() == broom) {
+        boolean outline = client.screen == null && client.player != null && !client.player.isSpectator() && client.player.getVehicle() != broom
+                && client.crosshairPickEntity instanceof BroomHitbox hitbox && hitbox.getParent() == broom;
+        if (outline) {
             drawOutline(model, pose, buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS)));
         }
         pose.popPose();
-        if (broom.hasFireEffects()) {
-            FireBroomEffects.render(broom, heading, partialTick, pose.last(), buffers, entityRenderDispatcher.camera.getPosition());
-        } else if (broom.variant() == BroomVariant.NATURE && broom.isFlying()) {
-            NatureBroomEffects.render(broom, heading, partialTick, pose.last(), buffers, entityRenderDispatcher.camera);
+        float strength = broom.flightEffectStrength(partialTick);
+        BroomAnimation.render(broom, partialTick, pose.last(), buffers, light, outline);
+        if (strength > 0) {
+            MultiBufferSource effects = fadeEffects(buffers, strength);
+            var camera = entityRenderDispatcher.camera;
+            switch (broom.variant()) {
+                case FIRE -> FireBroomEffects.render(broom, heading, partialTick, pose.last(), effects, camera.getPosition());
+                case NATURE -> NatureBroomEffects.render(broom, heading, partialTick, pose.last(), effects, camera);
+                case BLOOD -> BloodBroomEffects.render(broom, heading, partialTick, pose, effects, camera);
+            }
         }
         pose.popPose();
-        if (broom.variant() == BroomVariant.BLOOD && broom.isFlying()) {
-            BloodBroomEffects.render(broom, heading, partialTick, pose, buffers, entityRenderDispatcher.camera);
-        }
         super.render(broom, yaw, partialTick, pose, buffers, light);
+    }
+
+    private static MultiBufferSource fadeEffects(MultiBufferSource buffers, float strength) {
+        if (strength == 1) return buffers;
+        // Preserve the relative opacity of every effect layer, including eyes and halos.
+        return type -> new VertexConsumerWrapper(buffers.getBuffer(type)) {
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+                return super.setColor(r, g, b, Math.round(a * strength));
+            }
+        };
     }
 
     private static void drawOutline(BakedModel model, PoseStack pose, VertexConsumer consumer) {

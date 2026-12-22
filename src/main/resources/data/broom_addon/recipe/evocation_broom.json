@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" TR", " BI", "SM "],
+  "key": {
+    "T": { "item": "minecraft:iron_bars" },
+    "R": { "item": "irons_spellbooks:evocation_rune" },
+    "B": { "item": "broom_addon:witch_broom" },
+    "I": { "item": "irons_spellbooks:arcane_ingot" },
+    "S": { "item": "minecraft:emerald" },
+    "M": { "item": "irons_spellbooks:magic_cloth" }
+  },
+  "result": { "id": "broom_addon:evocation_broom", "count": 1 }
+}

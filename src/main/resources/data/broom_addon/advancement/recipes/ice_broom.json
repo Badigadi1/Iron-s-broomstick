@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:lantern" },
+          { "items": "irons_spellbooks:ice_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:arcane_ingot" },
+          { "items": "irons_spellbooks:frozen_bone" },
+          { "items": "irons_spellbooks:magic_cloth" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "broom_addon:ice_broom" }
+    }
+  },
+  "requirements": [["ingredients", "crafted"]],
+  "rewards": { "recipes": ["broom_addon:ice_broom"] }
+}

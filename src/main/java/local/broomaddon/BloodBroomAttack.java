@@ -23,7 +23,7 @@ final class BloodBroomAttack {
     private final Set<Integer> contacts = new HashSet<>();
 
     void sweep(BroomEntity broom, Player rider, Vec3 movement) {
-        boolean moving = movement.lengthSqr() > 1.0E-6;
+        boolean moving = movement.horizontalDistanceSqr() > 1.0E-12;
         if (!moving && contacts.isEmpty()) {
             return;
         }
@@ -41,12 +41,12 @@ final class BloodBroomAttack {
                 target -> target != rider && target.isAlive() && !target.isSpectator()
                         && (target instanceof Mob || target instanceof Player));
         double fraction = Math.min(1, movement.horizontalDistance() / broom.variant().maxSpeed);
-        float damage = (float) (10 + 2 * fraction);
+        float damage = (float) (4 + 8 * fraction * fraction);
         for (LivingEntity target : targets) {
             if (rider.getVehicle() != broom) {
                 break;
             }
-            if (contacts.contains(target.getId()) || (target instanceof Player player && !rider.canHarmPlayer(player))
+            if (contacts.contains(target.getId()) || !BroomCombat.canHit(rider, target)
                     || !touches(broom, target.getBoundingBox(), movement)) {
                 continue;
             }
@@ -59,7 +59,7 @@ final class BloodBroomAttack {
             float before = target.getHealth() + target.getAbsorptionAmount();
             if (target.hurt(broom.damageSources().playerAttack(rider), damage)
                     && target.getHealth() + target.getAbsorptionAmount() < before) {
-                fillBottle(rider.getInventory());
+                fillBottle(rider.getInventory(), BLOOD_VIAL.get());
             }
         }
     }
@@ -86,20 +86,20 @@ final class BloodBroomAttack {
         return expanded.clip(end, end.subtract(movement)).isPresent();
     }
 
-    private static void fillBottle(Inventory inventory) {
+    static void fillBottle(Inventory inventory, Item result) {
         int stack = -1;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack bottles = inventory.getItem(i);
             if (bottles.is(Items.GLASS_BOTTLE)) {
                 if (bottles.getCount() == 1) {
-                    inventory.setItem(i, new ItemStack(BLOOD_VIAL.get()));
+                    inventory.setItem(i, new ItemStack(result));
                     return;
                 }
                 stack = i;
             }
         }
         if (stack >= 0) {
-            ItemStack vial = new ItemStack(BLOOD_VIAL.get());
+            ItemStack vial = new ItemStack(result);
             int slot = inventory.getSlotWithRemainingSpace(vial);
             if (slot < 0) {
                 slot = inventory.getFreeSlot();

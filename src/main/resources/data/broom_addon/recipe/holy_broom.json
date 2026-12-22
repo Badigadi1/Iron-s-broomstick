@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" TR", " BI", "SI "],
+  "key": {
+    "T": { "item": "minecraft:feather" },
+    "R": { "item": "irons_spellbooks:holy_rune" },
+    "B": { "item": "broom_addon:witch_broom" },
+    "I": { "item": "irons_spellbooks:arcane_ingot" },
+    "S": { "item": "irons_spellbooks:divine_pearl" }
+  },
+  "result": { "id": "broom_addon:holy_broom", "count": 1 }
+}

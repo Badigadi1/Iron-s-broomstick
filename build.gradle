@@ -8,6 +8,13 @@ version = mod_version
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+def flightQA = providers.gradleProperty('flightQA').isPresent()
+if (flightQA) {
+    layout.buildDirectory.set(file('build/flightQA'))
+    sourceSets.main.java.srcDir 'src/qa/java'
+    tasks.named('jar') { enabled = false }
+}
+
 repositories {
     mavenCentral()
     maven {
@@ -33,7 +40,8 @@ configurations {
 }
 
 dependencies {
-    compileOnly "io.redspace:irons_spellbooks:${irons_spellbooks_version}:api"
+    // IMagicSummon is provided by the required mod, outside its API classifier.
+    compileOnly "io.redspace:irons_spellbooks:${irons_spellbooks_version}"
     localRuntime "io.redspace:irons_spellbooks:${irons_spellbooks_version}"
     localRuntime "io.redspace:irons_lib:${irons_lib_version}"
     localRuntime "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
@@ -46,7 +54,7 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = project.file('run/client')
+            gameDirectory = project.file(flightQA ? 'run/flightQA' : 'run/client')
         }
         server {
             server()

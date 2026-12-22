@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" TR", " BI", "SM "],
+  "key": {
+    "T": { "item": "minecraft:white_wool" },
+    "R": { "item": "irons_spellbooks:lightning_rune" },
+    "B": { "item": "broom_addon:witch_broom" },
+    "I": { "item": "irons_spellbooks:arcane_ingot" },
+    "S": { "item": "irons_spellbooks:lightning_bottle" },
+    "M": { "item": "irons_spellbooks:magic_cloth" }
+  },
+  "result": { "id": "broom_addon:lightning_broom", "count": 1 }
+}

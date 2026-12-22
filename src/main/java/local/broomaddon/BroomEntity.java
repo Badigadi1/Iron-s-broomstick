@@ -37,14 +37,22 @@ public final class BroomEntity extends Entity {
     private static final double DISMOUNT_CLEARANCE = 0.0625;
     private static final double[] DISMOUNT_HEIGHT_OFFSETS = {0, 0.5, -0.5, 1};
     private static final int INPUT_TIMEOUT = 10;
+    private static final int EFFECT_FADE_TICKS = 8;
 
     private BroomInput input;
     private long inputTime;
     private double speed;
     private Vec3 remotePosition = Vec3.ZERO;
+    private Vec3 mountTarget;
     private float remoteYaw;
     private int positionSteps;
     private int rotationSteps;
+    private int previousEffectTicks;
+    private int effectTicks;
+    private int previousBookmarkTicks;
+    private int bookmarkTicks;
+    private int iceBoostTicks;
+    private WispEscort escort;
     private BroomVariant variant = BroomVariant.MAGIC;
     private BloodBroomAttack bloodAttack;
     private int feedingTicks;
@@ -121,12 +129,19 @@ public final class BroomEntity extends Entity {
         return variant;
     }
 
-    boolean hasFireEffects() {
-        return variant == BroomVariant.FIRE && isFlying();
+    float flightEffectStrength(float partialTick) {
+        // Interpolate the ramp before easing so a change of direction keeps the current opacity.
+        float t = Mth.lerp(partialTick, previousEffectTicks, effectTicks) / EFFECT_FADE_TICKS;
+        return t * t * (3 - 2 * t);
     }
 
     boolean isFlying() {
-        return isVehicle() && position().distanceToSqr(xo, yo, zo) > 1.0E-6;
+        return isVehicle() && remotePosition != mountTarget && position().distanceToSqr(xo, yo, zo) > 1.0E-6;
+    }
+
+    float bookmarkStrength(float partialTick) {
+        float t = Mth.lerp(partialTick, previousBookmarkTicks, bookmarkTicks) / 16;
+        return t * t * (3 - 2 * t);
     }
 
     @Override
@@ -162,9 +177,19 @@ public final class BroomEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            // The first target can include the lift for the rider's feet. Each new
+            // position update replaces this vector, even on a return to the same point.
+            if (isVehicle() && mountTarget == null) {
+                mountTarget = remotePosition;
+            }
             interpolate();
-            if (hasFireEffects()) {
-                emitSparks();
+            previousEffectTicks = effectTicks;
+            boolean moving = variant != BroomVariant.MAGIC && isFlying();
+            effectTicks = Mth.clamp(effectTicks + (moving ? 1 : -1), 0, EFFECT_FADE_TICKS);
+            previousBookmarkTicks = bookmarkTicks;
+            bookmarkTicks = Mth.clamp(bookmarkTicks + (moving ? 1 : -1), 0, 16);
+            if (variant == BroomVariant.FIRE && effectTicks > 0) {
+                emitSparks(Math.round(3 * flightEffectStrength(1)));
             }
         } else if (getFirstPassenger() instanceof Player rider) {
             if (shouldDismount(rider)) {
@@ -180,6 +205,20 @@ public final class BroomEntity extends Entity {
                     bloodAttack = new BloodBroomAttack();
                 }
                 bloodAttack.sweep(this, rider, position().subtract(start));
+            } else if (variant == BroomVariant.ICE && !position().equals(start)) {
+                IcePath.freeze(this, position().subtract(start));
+            } else if (variant == BroomVariant.EVOCATION) {
+                if (escort == null) escort = new WispEscort();
+                escort.tick(this, rider, position().distanceToSqr(start) > 1.0E-6);
+            } else if (variant == BroomVariant.LIGHTNING) {
+                if (!level().isThundering()) feedingTicks = 0;
+                else if (++feedingTicks >= 60 * SharedConstants.TICKS_PER_SECOND) {
+                    feedingTicks = 0;
+                    BroomCombat.bottleLightning(rider);
+                }
+            } else if (variant == BroomVariant.HOLY && ++feedingTicks >= 10 * SharedConstants.TICKS_PER_SECOND) {
+                feedingTicks = 0;
+                if (rider.getHealth() < rider.getMaxHealth()) rider.heal(1);
             } else if (variant == BroomVariant.NATURE && ++feedingTicks >= 15 * SharedConstants.TICKS_PER_SECOND) {
                 feedingTicks = 0;
                 if (rider.getFoodData().needsFood()) {
@@ -189,11 +228,11 @@ public final class BroomEntity extends Entity {
         }
     }
 
-    private void emitSparks() {
+    private void emitSparks(int count) {
         double yaw = getYRot() * Mth.DEG_TO_RAD;
         double backX = Math.sin(yaw);
         double backZ = -Math.cos(yaw);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < count; i++) {
             double distance = 1.1 + random.nextDouble() * 0.54;
             double across = random.triangle(0, 0.26);
             level().addParticle(ParticleTypes.SMALL_FLAME,
@@ -240,7 +279,15 @@ public final class BroomEntity extends Entity {
             vertical = up == down ? 0 : (up ? variant.ascent : -variant.descent);
         }
 
-        double target = throttle * variant.maxSpeed;
+        double limit = variant.maxSpeed;
+        if (variant == BroomVariant.ICE) {
+            if (IcePath.overIce(this)) iceBoostTicks = 41;
+            if (iceBoostTicks > 0) {
+                iceBoostTicks--;
+                limit = IcePath.MAX_SPEED;
+            }
+        }
+        double target = throttle * limit;
         double step = throttle == 0 ? COAST_DECELERATION : (speed * throttle < 0 ? BRAKE_DECELERATION : variant.acceleration);
         speed += Mth.clamp(target - speed, -step, step);
 
@@ -252,6 +299,10 @@ public final class BroomEntity extends Entity {
 
         double angle = getYRot() * Mth.DEG_TO_RAD;
         Vec3 requested = new Vec3(-Math.sin(angle) * speed, vertical, Math.cos(angle) * speed);
+        if (variant == BroomVariant.ICE) {
+            double dy = IcePath.limitDescent(level(), envelope.minY, position(), requested);
+            requested = new Vec3(requested.x, Math.min(dy, level().getMaxBuildHeight() - envelope.maxY), requested.z);
+        }
         boolean inLeaves = variant == BroomVariant.NATURE
                 && NatureBroomFlight.touchesLeaves(level(), envelope.expandTowards(requested));
         Vec3 allowed = inLeaves ? NatureBroomFlight.collide(this, requested, envelope)
@@ -395,7 +446,10 @@ public final class BroomEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        mountTarget = null;
         bloodAttack = null;
+        escort = null;
+        iceBoostTicks = 0;
         feedingTicks = 0;
         input = null;
         speed = 0;

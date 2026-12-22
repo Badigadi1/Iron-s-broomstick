@@ -33,6 +33,8 @@ public final class BroomItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(speedLine("maximum", variant.maxSpeed));
+        if (variant == BroomVariant.ICE) lines.add(speedLine("frozen", IcePath.MAX_SPEED));
+        lines.add(speedLine("acceleration", variant.acceleration * SharedConstants.TICKS_PER_SECOND));
         lines.add(speedLine("turn", variant.turnPerTick));
         lines.add(speedLine("ascent", variant.ascent));
         lines.add(speedLine("descent", variant.descent));

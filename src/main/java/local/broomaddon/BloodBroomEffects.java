@@ -29,7 +29,6 @@ final class BloodBroomEffects {
         FLOW.sample((broom.tickCount % SoulWind.TICKS) + (double) partialTick, right, up);
         VertexConsumer out = buffers.getBuffer(WIND);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.translate(0, 13.3 / 16, -1.45 / 16);
         pose.scale(.0625F, .0625F, .0625F);
         pose.mulPose(Axis.XP.rotation(-TILT));

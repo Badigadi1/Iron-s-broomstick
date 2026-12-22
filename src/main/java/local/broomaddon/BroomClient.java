@@ -28,16 +28,17 @@ public final class BroomClient {
     @EventBusSubscriber(modid = BroomAddon.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent
-        public static void registerWindBuffer(RegisterRenderBuffersEvent event) {
-            // The shared entity buffer flushes before the OBJ item sheet. Draw wind
-            // after the solid model so translucent texels cannot punch holes in it.
+        public static void registerEffectBuffers(RegisterRenderBuffersEvent event) {
+            // Draw all fading layers after the solid OBJ so they cannot punch holes in it.
+            event.registerRenderBuffer(FireBroomEffects.FLAME_RENDER_TYPE);
             event.registerRenderBuffer(BloodBroomEffects.WIND);
             event.registerRenderBuffer(NatureBroomEffects.SWIRL);
         }
 
         @SubscribeEvent
-        public static void registerNatureFlight(RegisterClientReloadListenersEvent event) {
+        public static void registerFlight(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener((ResourceManagerReloadListener) NatureBroomEffects::reload);
+            event.registerReloadListener((ResourceManagerReloadListener) BroomAnimation::reload);
         }
 
         @SubscribeEvent

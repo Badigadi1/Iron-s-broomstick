@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:iron_bars" },
+          { "items": "irons_spellbooks:evocation_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:arcane_ingot" },
+          { "items": "minecraft:emerald" },
+          { "items": "irons_spellbooks:magic_cloth" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "broom_addon:evocation_broom" }
+    }
+  },
+  "requirements": [["ingredients", "crafted"]],
+  "rewards": { "recipes": ["broom_addon:evocation_broom"] }
+}

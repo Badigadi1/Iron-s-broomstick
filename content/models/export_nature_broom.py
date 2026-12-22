@@ -61,7 +61,8 @@ print('Solids, vertices, triangles:', len(body.all_objects), len(points), len(fa
 
 # Each convex slice must contain every vertex and edge crossing within its length.
 code = (root / 'src/main/java/local/broomaddon/BroomVariant.java').read_text(encoding='utf8')
-parts = re.findall(r'new Part\(([^)]+)\)', code.split('NATURE("nature_broom"')[1].split(';')[0])
+definition = code.split('NATURE("nature_broom"')[1].split(')))')[0] + ')'
+parts = re.findall(r'new Part\(([^)]+)\)', definition)
 parts = [tuple(map(float, p.split(','))) for p in parts]
 assert len(parts) == 8
 cuts = [parts[0][3]] + [(a[4]+b[3])/2 for a, b in zip(parts, parts[1:])] + [parts[-1][4]]

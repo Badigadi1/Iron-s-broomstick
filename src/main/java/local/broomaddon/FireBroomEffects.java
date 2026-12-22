@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class FireBroomEffects {
     private static final ResourceLocation TEXTURE = BroomAddon.id("textures/entity/fire_broom_fx.png");
-    private static final RenderType FLAME_RENDER_TYPE = BroomRenderer.emissiveEffect("broom_addon_flame", TEXTURE);
+    static final RenderType FLAME_RENDER_TYPE = BroomRenderer.emissiveEffect("broom_addon_flame", TEXTURE);
     // Each 128x160 frame holds eight wake layers, three end-on views and the four candle planes.
     private static final Strip[] LAYERS = {
         wake(0, 0, -.644, .254, 0, -2.085, .319, 0, .607),

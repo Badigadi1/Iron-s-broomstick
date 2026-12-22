@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredients": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:feather" },
+          { "items": "irons_spellbooks:holy_rune" },
+          { "items": "broom_addon:witch_broom" },
+          { "items": "irons_spellbooks:arcane_ingot" },
+          { "items": "irons_spellbooks:divine_pearl" }
+        ]
+      }
+    },
+    "crafted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "broom_addon:holy_broom" }
+    }
+  },
+  "requirements": [["ingredients", "crafted"]],
+  "rewards": { "recipes": ["broom_addon:holy_broom"] }
+}

@@ -33,6 +33,10 @@ public final class BroomAddon {
     public static final DeferredItem<BroomItem> FIRE_BROOM = registerBroom(BroomVariant.FIRE);
     public static final DeferredItem<BroomItem> BLOOD_BROOM = registerBroom(BroomVariant.BLOOD);
     public static final DeferredItem<BroomItem> NATURE_BROOM = registerBroom(BroomVariant.NATURE);
+    public static final DeferredItem<BroomItem> ICE_BROOM = registerBroom(BroomVariant.ICE);
+    public static final DeferredItem<BroomItem> LIGHTNING_BROOM = registerBroom(BroomVariant.LIGHTNING);
+    public static final DeferredItem<BroomItem> HOLY_BROOM = registerBroom(BroomVariant.HOLY);
+    public static final DeferredItem<BroomItem> EVOCATION_BROOM = registerBroom(BroomVariant.EVOCATION);
 
     private static DeferredItem<BroomItem> registerBroom(BroomVariant variant) {
         return ITEMS.registerItem(variant.id, properties -> new BroomItem(properties, variant), new Item.Properties().stacksTo(1));
@@ -53,14 +57,20 @@ public final class BroomAddon {
 
     public BroomAddon(IEventBus modBus) {
         ITEMS.register(modBus);
+        IcePath.BLOCKS.register(modBus);
         ENTITIES.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(BroomInput::register);
         NeoForge.EVENT_BUS.addListener(BroomAddon::protectRider);
         NeoForge.EVENT_BUS.addListener(BroomAddon::extinguishRider);
+        NeoForge.EVENT_BUS.addListener(BroomCombat::incoming);
+        NeoForge.EVENT_BUS.addListener(BroomCombat::retaliate);
+        NeoForge.EVENT_BUS.addListener(WispEscort::changeTarget);
+        NeoForge.EVENT_BUS.addListener(WispEscort::clearTarget);
     }
 
     private static void protectRider(EntityInvulnerabilityCheckEvent event) {
+        BroomCombat.protect(event);
         if (event.getEntity() instanceof Player player && BroomEntity.protects(player)
                 && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setInvulnerable(true);
@@ -70,6 +80,9 @@ public final class BroomAddon {
     private static void extinguishRider(PlayerTickEvent.Post event) {
         // ServerPlayer.doTick can ignite the rider in lava after the vehicle's tick.
         Player player = event.getEntity();
+        if (player.getVehicle() instanceof BroomEntity broom && broom.variant() == BroomVariant.ICE) {
+            player.setTicksFrozen(0);
+        }
         if (BroomEntity.protects(player)) {
             BroomEntity.clearRiderFire(player);
         }
