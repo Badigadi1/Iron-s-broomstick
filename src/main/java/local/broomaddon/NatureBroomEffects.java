@@ -59,6 +59,15 @@ final class NatureBroomEffects {
 
     private record Track(int glow, int[] colors, float[] vertices, float[] frames) {}
 
+    static void lights(BroomEntity broom, BroomLights lights, float strength) {
+        if (strength == 0) return;
+        int i = (int) (broom.tickCount % 160 * 1.5) * STRIDE;
+        for (Track track : tracks) {
+            if (track.glow == 0 || track.frames[i+12] <= 0) continue;
+            lights.add(track.frames[i+3], track.frames[i+7], track.frames[i+11], 8*strength);
+        }
+    }
+
     static void render(BroomEntity broom, float yaw, float partialTick, PoseStack.Pose pose,
                        MultiBufferSource buffers, Camera camera) {
         float frame = ((broom.tickCount % 160 + partialTick) * 1.5F) % FRAMES;

@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -28,10 +30,18 @@ public final class BroomClient {
     @EventBusSubscriber(modid = BroomAddon.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent
+        public static void registerLights(RegisterParticleProvidersEvent event) {
+            event.registerSpecial(BroomAddon.EMBER.get(), BroomLights.particle(ParticleTypes.SMALL_FLAME, 6));
+            event.registerSpecial(BroomAddon.WISP_SHOT.get(), BroomLights.particle(ParticleTypes.GLOW, 8));
+            event.registerSpecial(BroomAddon.DISCHARGE.get(), BroomLights.particle(ParticleTypes.ELECTRIC_SPARK, 11));
+        }
+
+        @SubscribeEvent
         public static void registerEffectBuffers(RegisterRenderBuffersEvent event) {
             // Draw all fading layers after the solid OBJ so they cannot punch holes in it.
             event.registerRenderBuffer(FireBroomEffects.FLAME_RENDER_TYPE);
             event.registerRenderBuffer(BloodBroomEffects.WIND);
+            event.registerRenderBuffer(BroomAnimation.SPIRITS);
             event.registerRenderBuffer(NatureBroomEffects.SWIRL);
         }
 
@@ -66,6 +76,7 @@ public final class BroomClient {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
+        BroomLights.tick(client);
         var player = client.player;
         if (player == null || !(player.getVehicle() instanceof BroomEntity)) {
             return;

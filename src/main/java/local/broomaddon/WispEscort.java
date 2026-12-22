@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -80,14 +79,15 @@ final class WispEscort {
     }
 
     static Vec3 offset(int side) {
-        return new Vec3(.89 * side, .86, .13);
+        // Clear the raised pages even from the low rear chase camera during turns.
+        return new Vec3(1.05 * side, 1.56, .13);
     }
 
-    void tick(BroomEntity broom, Player rider, boolean moving) {
+    void tick(BroomEntity broom, Player rider) {
         pushes.removeIf(Push::step);
         shots.removeIf(shot -> shot.step(broom, rider));
         if (cooldown > 0) cooldown--;
-        if (!moving || cooldown > 0) return;
+        if (cooldown > 0) return;
         Vec3 origin = broom.position().add(offset(side).yRot(-broom.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
         var candidates = broom.level().getEntitiesOfClass(Mob.class, broom.getBoundingBox().inflate(13),
                 m -> broom.distanceToSqr(m) <= 144 && hostile(m, rider) && rider.hasLineOfSight(m)
@@ -121,7 +121,7 @@ final class WispEscort {
             ServerLevel level = (ServerLevel) broom.level();
             for (int i = 0; i < 4; i++) {
                 Vec3 p = pos.lerp(next, i * .25);
-                level.sendParticles(ParticleTypes.GLOW, p.x, p.y, p.z, 1, .02, .02, .02, 0);
+                level.sendParticles(BroomAddon.WISP_SHOT.get(), p.x, p.y, p.z, 1, .02, .02, .02, 0);
             }
             pos = next;
             if (hit && target.hurt(level.damageSources().indirectMagic(broom, player), 1)) {

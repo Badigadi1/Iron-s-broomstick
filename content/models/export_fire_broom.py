@@ -1,20 +1,39 @@
-"""Blender 5.3 background export for fire_broom_v2.blend. Never save the staging scene."""
+"""Blender 5.3 background export for fire_broom_v3.blend. Never save the staging scene."""
 from pathlib import Path
 import shutil
+import sys
 
 import bpy
 import OpenImageIO as oiio
+from mathutils.bvhtree import BVHTree
 
 root = Path(__file__).resolve().parents[2]
 assets = root / 'src/main/resources/assets/broom_addon'
 stage = root / '.tmp/fire_addon/export'
 stage.mkdir(parents=True, exist_ok=True)
 scene = bpy.context.scene
-assert bpy.app.background and Path(bpy.data.filepath).name == 'fire_broom_v2.blend'
+assert bpy.app.background and Path(bpy.data.filepath).name == 'fire_broom_v3.blend'
 assert (scene.frame_start, scene.frame_end, scene.render.fps) == (1, 96, 24)
 texture = bpy.data.images['fire_broom.png']
 assert tuple(texture.size) == (128, 128)
 assert texture.packed_file.data == (root / 'content/models/fire_broom_128.png').read_bytes()
+
+# The live glow uses the same timing and vertex format as the other flight effects.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from export_flight import write_animation
+runes = bpy.data.collections['06  Ember runes'].objects
+assert len(runes) == 2 and all(o.animation_data for o in runes)
+# The tips wrap onto adjacent facets. Check edge midpoints as well as vertices.
+hoop = bpy.data.objects['Cast brass hoop']
+surface = BVHTree.FromPolygons([hoop.matrix_world @ v.co for v in hoop.data.vertices],
+                               [p.vertices[:] for p in hoop.data.polygons])
+for part in [bpy.data.objects['Inlay | Brass hoop'], *runes]:
+    points = [part.matrix_world @ v.co for v in part.data.vertices]
+    samples = points + [(points[i]+points[j])*.5 for i, j in (edge.vertices for edge in part.data.edges)]
+    gaps = [surface.find_nearest(point)[3] for point in samples]
+    assert .001 < min(gaps) <= max(gaps) < .004, (part.name, min(gaps), max(gaps))
+write_animation('fire_broom', {o: 4 for o in runes}, 1, 97)
+scene.frame_set(1)
 
 # Only solid parts belong to the pick outline. No studio objects or effect cards.
 bpy.ops.object.select_all(action='DESELECT')

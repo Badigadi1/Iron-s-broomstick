@@ -1,6 +1,6 @@
 package local.broomaddon;
 
-import net.minecraft.core.particles.ParticleTypes;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +21,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 final class BroomCombat {
+    private static final float SPELL_DAMAGE_TAKEN = .20F;
+    private static final TagKey<DamageType> FIRE = school("fire_magic");
     private static final TagKey<DamageType> ICE = school("ice_magic");
     private static final TagKey<DamageType> LIGHTNING = school("lightning_magic");
     private static final String COOLDOWNS = "broom_addon:discharges";
@@ -40,11 +43,22 @@ final class BroomCombat {
                     : !target.isAlliedTo(rider) && !rider.isAlliedTo(target));
     }
 
+    private static boolean resistsSpell(BroomVariant variant, DamageSource source) {
+        return switch (variant) {
+            // Magma Bomb's lingering field has its own damage type outside the fire_magic tag.
+            case FIRE -> source.is(FIRE) || source.is(ISSDamageTypes.FIRE_FIELD);
+            case ICE -> source.is(ICE);
+            default -> false;
+        };
+    }
+
     static void protect(EntityInvulnerabilityCheckEvent event) {
         if (!(event.getEntity() instanceof Player p && p.getVehicle() instanceof BroomEntity broom)) return;
         var source = event.getSource();
+        // A spell tagged as environmental damage must still reach the partial reduction below.
         if (switch (broom.variant()) {
-            case ICE -> source.is(DamageTypeTags.IS_FREEZING) || source.is(ICE);
+            case FIRE -> source.is(DamageTypeTags.IS_FIRE) && !resistsSpell(broom.variant(), source);
+            case ICE -> source.is(DamageTypeTags.IS_FREEZING) && !resistsSpell(broom.variant(), source);
             case LIGHTNING -> source.is(DamageTypeTags.IS_LIGHTNING) || source.is(LIGHTNING);
             default -> false;
         }) event.setInvulnerable(true);
@@ -54,8 +68,10 @@ final class BroomCombat {
         if (event.getEntity().level().isClientSide) return;
         var attacker = event.getSource().getEntity();
         if (WispEscort.isFaction(event.getEntity())) WispEscort.provoke(attacker);
-        if (event.getEntity() instanceof Player p && p.getVehicle() instanceof BroomEntity broom
-                && broom.variant() == BroomVariant.HOLY) {
+        if (!(event.getEntity() instanceof Player p && p.getVehicle() instanceof BroomEntity broom)) return;
+        if (resistsSpell(broom.variant(), event.getSource())) {
+            event.setAmount(event.getAmount() * SPELL_DAMAGE_TAKEN);
+        } else if (broom.variant() == BroomVariant.HOLY) {
             boolean undead = attacker != null && attacker.getType().is(EntityTypeTags.UNDEAD);
             event.setAmount(event.getAmount() * (undead ? .75F : .90F));
         }
@@ -84,7 +100,7 @@ final class BroomCombat {
         int steps = (int) (start.distanceTo(end) * 3) + 1;
         for (int i = 0; i <= steps; i++) {
             Vec3 p = start.lerp(end, (double) i / steps);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, .075, .075, .075, 0);
+            level.sendParticles(BroomAddon.DISCHARGE.get(), p.x, p.y, p.z, 1, .075, .075, .075, 0);
         }
     }
 }

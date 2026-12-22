@@ -4,7 +4,6 @@ import java.util.List;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -49,6 +48,8 @@ public final class BroomEntity extends Entity {
     private int rotationSteps;
     private int previousEffectTicks;
     private int effectTicks;
+    private int previousEscortTicks;
+    private int escortTicks;
     private int previousBookmarkTicks;
     private int bookmarkTicks;
     private int iceBoostTicks;
@@ -130,8 +131,16 @@ public final class BroomEntity extends Entity {
     }
 
     float flightEffectStrength(float partialTick) {
+        return fade(previousEffectTicks, effectTicks, partialTick);
+    }
+
+    float escortStrength(float partialTick) {
+        return fade(previousEscortTicks, escortTicks, partialTick);
+    }
+
+    private static float fade(int previous, int current, float partialTick) {
         // Interpolate the ramp before easing so a change of direction keeps the current opacity.
-        float t = Mth.lerp(partialTick, previousEffectTicks, effectTicks) / EFFECT_FADE_TICKS;
+        float t = Mth.lerp(partialTick, previous, current) / EFFECT_FADE_TICKS;
         return t * t * (3 - 2 * t);
     }
 
@@ -186,6 +195,9 @@ public final class BroomEntity extends Entity {
             previousEffectTicks = effectTicks;
             boolean moving = variant != BroomVariant.MAGIC && isFlying();
             effectTicks = Mth.clamp(effectTicks + (moving ? 1 : -1), 0, EFFECT_FADE_TICKS);
+            previousEscortTicks = escortTicks;
+            boolean mounted = variant == BroomVariant.EVOCATION && getFirstPassenger() instanceof Player;
+            escortTicks = Mth.clamp(escortTicks + (mounted ? 1 : -1), 0, EFFECT_FADE_TICKS);
             previousBookmarkTicks = bookmarkTicks;
             bookmarkTicks = Mth.clamp(bookmarkTicks + (moving ? 1 : -1), 0, 16);
             if (variant == BroomVariant.FIRE && effectTicks > 0) {
@@ -209,7 +221,7 @@ public final class BroomEntity extends Entity {
                 IcePath.freeze(this, position().subtract(start));
             } else if (variant == BroomVariant.EVOCATION) {
                 if (escort == null) escort = new WispEscort();
-                escort.tick(this, rider, position().distanceToSqr(start) > 1.0E-6);
+                escort.tick(this, rider);
             } else if (variant == BroomVariant.LIGHTNING) {
                 if (!level().isThundering()) feedingTicks = 0;
                 else if (++feedingTicks >= 60 * SharedConstants.TICKS_PER_SECOND) {
@@ -235,7 +247,7 @@ public final class BroomEntity extends Entity {
         for (int i = 0; i < count; i++) {
             double distance = 1.1 + random.nextDouble() * 0.54;
             double across = random.triangle(0, 0.26);
-            level().addParticle(ParticleTypes.SMALL_FLAME,
+            level().addParticle(BroomAddon.EMBER.get(),
                     getX() + backX * distance - backZ * across, getY() + 0.26 + random.triangle(0, 0.25),
                     getZ() + backZ * distance + backX * across,
                     backX * 0.08 + random.triangle(0, 0.06), random.triangle(0.015, 0.045),

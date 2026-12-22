@@ -2,17 +2,19 @@
 from pathlib import Path
 import struct
 import math
+import sys
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'src/main/resources/assets/broom_addon'
 MODELS = ASSETS / 'models/entity'
 GAME = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-LOOPS = {'ice': (3, 25, 169), 'lightning': (3, 13, 169), 'holy': (5, 76, 176), 'evocation': (3, 26, 151)}
+LOOPS = {'ice': (3, 25, 169), 'lightning': (4, 13, 169), 'holy': (8, 76, 176), 'evocation': (3, 26, 151)}
 CUTS = [-5, -1.12, -.84, -.61, -.36, .34, .70, .91, 5]
+FLASH_COLLECTIONS = ('06  Ember runes', '06  Storm illumination')
 
 
 def kind(o):
@@ -57,7 +59,9 @@ def rgba(o, mesh, tri, i):
     mat = mesh.materials[tri.material_index]
     r, g, b, alpha = mat.diffuse_color
     if mesh.color_attributes:
-        r, g, b, _ = mesh.color_attributes[0].data[i].color
+        r, g, b, weight = mesh.color_attributes[0].data[i].color
+        if mesh.color_attributes[0].name == 'Flash':
+            alpha *= weight
         peak = max(r, g, b)
         if 'light veil' in mat.name:
             alpha = min(.75, peak * .66)
@@ -70,7 +74,16 @@ def rgba(o, mesh, tri, i):
 
 
 def geometry(o, mesh, layer):
-    data = bytearray(struct.pack('>BHH', layer, len(mesh.vertices), len(mesh.loop_triangles)))
+    flags = 0
+    if o.name.startswith('Living parchment'):
+        flags = 0x10  # Thin leaves share the silhouette of the bound volume.
+    if o.name in ('04 | amber panes and frost', 'Honey light'):
+        flags = 0x20  # Permanent lantern glass and its matching halo.
+    if layer == 4 and o.name.startswith(('Veil ', 'Rune ', 'Sheet lightning |', '04 | Лучи', '01 | Обод')):
+        flags = 0x40  # Aurora, emerald spells and halo outshine small glints.
+    if layer == 4 and o.users_collection[0].name in FLASH_COLLECTIONS:
+        flags |= 0x80  # Keep the same peak brightness on every side of a surface.
+    data = bytearray(struct.pack('>BHH', layer | flags, len(mesh.vertices), len(mesh.loop_triangles)))
     for tri in mesh.loop_triangles:
         for i, loop in zip(tri.vertices, tri.loops):
             data.extend(struct.pack('>H', i))
@@ -81,6 +94,34 @@ def geometry(o, mesh, layer):
                 assert 0 <= u <= 1 and 0 <= v <= 1, o.name
                 data.extend(struct.pack('>HH', round(u*65535), round((1-v)*65535)))
     return data
+
+
+def fit_binding(bodies):
+    # Tuck the iced crowns inside the knitted cuff on the in-memory copy only.
+    rim = -.5916
+    center = np.array([0, .3392])
+    for o in bodies:
+        if o.users_collection[0].name not in ('03  Winter boughs', '04  Blue ice'):
+            continue
+        transform = matrix() @ o.matrix_world
+        co = positions(o.data, transform)
+        if co[:, 2].max() < rim:
+            continue
+        if o.name.startswith(('08 | crown', '10 | wing')):
+            root = co[:, 2] >= rim
+            co[root, :2] = center + (co[root, :2]-center)*.48
+            inverse = transform.inverted()
+            for i in np.flatnonzero(root):
+                o.data.vertices[int(i)].co = inverse @ Vector(co[i])
+            o.data.update()
+        # A long edge can break through the wool even with its endpoint hidden.
+        check = list(co[co[:, 2] >= rim])
+        for edge in o.data.edges:
+            a, b = co[list(edge.vertices)]
+            if (a[2]-rim)*(b[2]-rim) < 0:
+                check.append(a + (b-a)*((rim-a[2])/(b[2]-a[2])))
+        radius = np.linalg.norm(np.array(check)[:, :2]-center, axis=1).max()
+        assert radius < .108, (o.name, radius)
 
 
 def write_obj(name, bodies):
@@ -119,11 +160,17 @@ def bounds(samples):
             low(z.min() if lo == -5 else lo), high(z.max() if hi == 5 else hi)))
 
 
-def sample_solid(samples, mesh, co):
+def sample_solid(samples, mesh, co, origins=()):
     samples.append(co)
     edges = np.empty(len(mesh.edges)*2, np.int32)
     mesh.edges.foreach_get('vertices', edges)
-    a, b = co[edges.reshape(-1, 2)].transpose(1, 0, 2)
+    edges = edges.reshape(-1, 2)
+    a, b = co[edges].transpose(1, 0, 2)
+    # Bound the swept triangles during both pose interpolation and start/stop blending.
+    for origin in origins:
+        u, v = origin[edges].transpose(1, 0, 2)
+        a = np.concatenate((a, origin, u, v))
+        b = np.concatenate((b, co, co[edges[:, 1]], co[edges[:, 0]]))
     for cut in CUTS[1:-1]:
         cross = (a[:, 2]-cut)*(b[:, 2]-cut) < 0
         if cross.any():
@@ -150,11 +197,9 @@ def export(school, version, start, end):
             if m.type in ('BEVEL', 'WEIGHTED_NORMAL'):
                 m.show_viewport = False
     static = [o for o in layers if layers[o] == 0]
-    tracks = {o: bytearray() for o in layers if 0 < layers[o] < 5}
-    curves = bytearray()
-    samples = []
-    rest = {}
     scene.frame_set(1)
+    if school == 'ice':
+        fit_binding(static)
     write_obj(name, static)
     def tree(o):
         return BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices],
@@ -165,6 +210,19 @@ def export(school, version, start, end):
             solid = tree(o)
             for part, shape in mannequin.items():
                 assert not solid.overlap(shape), (o.name, part)
+    if school == 'lightning':
+        assert len(bpy.data.collections['06  Storm illumination'].objects) == 3
+    bounds(write_animation(name, layers, start, end))
+
+
+def write_animation(name, layers, start, end):
+    scene = bpy.context.scene
+    tracks = {o: bytearray() for o in layers if 0 < layers[o] < 5}
+    curves = bytearray()
+    samples = []
+    rest = {}
+    folded, previous = {}, {}
+    pulses = {o: [] for o in tracks if o.users_collection[0].name in FLASH_COLLECTIONS}
     for frame in [1, *range(start, end+1)]:
         scene.frame_set(frame)
         graph = bpy.context.evaluated_depsgraph_get()
@@ -173,11 +231,18 @@ def export(school, version, start, end):
             if layer == 0 and frame != 1:
                 continue
             obj = o.evaluated_get(graph)
+            if o in pulses and frame >= start:
+                pulses[o].append(obj.color[3])
             if layer == 5 and (not start <= frame < end or obj.scale.length < 1e-5):
                 continue
             mesh = obj.to_mesh() if layer == 5 else obj.data
             co = positions(mesh, local @ obj.matrix_world)
-            if layer < 4:
+            if layer == 1:
+                origins = (folded[o], previous[o]) if o in folded else ()
+                sample_solid(samples, mesh, co, origins)
+                folded.setdefault(o, co)
+                previous[o] = co
+            elif layer < 4:
                 sample_solid(samples, mesh, co)
             if frame == start:
                 rest[o] = co
@@ -191,17 +256,28 @@ def export(school, version, start, end):
                 curves.extend(pack_xyz(co))
                 obj.to_mesh_clear()
             elif layer:
-                if frame == 1:
+                if not tracks[o]:
                     tracks[o].extend(geometry(o, mesh, layer))
                 tracks[o].append(round(255*obj.color[3]))
                 tracks[o].extend(pack_xyz(co))
-    data = struct.pack('>4sHBH', b'BRM1', end-start, scene.render.fps, len(tracks))
+    for o, values in pulses.items():
+        assert max(values)-min(values) > .4 and abs(values[0]-values[-1]) < .001, o.name
+    fps = scene.render.fps / scene.render.fps_base
+    if not math.isfinite(fps) or fps <= 0:
+        raise ValueError(f'{name}: invalid frame rate {fps}')
+    # Keep the original header for whole frame rates. BRM2 stores fractional fps.
+    if fps.is_integer() and fps <= 255:
+        data = struct.pack('>4sHBH', b'BRM1', end-start, int(fps), len(tracks))
+    else:
+        data = struct.pack('>4sHfH', b'BRM2', end-start, fps, len(tracks))
     data += b''.join(tracks.values()) + curves + b'\xff\xff'
     (MODELS / (name+'_flight.bin')).write_bytes(data)
-    print('flight tracks, bytes', len(tracks), len(data))
-    bounds(samples)
+    print('flight tracks, bytes, fps', len(tracks), len(data), fps)
+    return samples
 
 
-assert bpy.app.background
-for school, params in LOOPS.items():
-    export(school, *params)
+if __name__ == '__main__':
+    assert bpy.app.background
+    schools = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else LOOPS
+    for school in schools:
+        export(school, *LOOPS[school])

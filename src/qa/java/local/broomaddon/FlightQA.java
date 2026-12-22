@@ -1,5 +1,9 @@
 package local.broomaddon;
 
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
+import io.redspace.ironsspellbooks.damage.SpellDamageSource;
+import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +52,7 @@ public class FlightQA {
     private static long frozen;
     private static int ticks, serverTicks, frame, index, waitUntil;
     private static volatile int phase;
+    private static final int[] particleLight = new int[3];
     private static boolean started, closed;
 
     static void log(String s) { System.out.println("EIGHT " + s); }
@@ -176,18 +181,54 @@ public class FlightQA {
     static void health(DamageSource source, float damage, float expected) {
         p.setHealth(20);
         p.invulnerableTime = 0;
-        p.hurt(source,damage);
+        if (source instanceof SpellDamageSource) {
+            io.redspace.ironsspellbooks.damage.DamageSources.applyDamage(p,damage,source);
+        } else {
+            p.hurt(source,damage);
+        }
         near(20-p.getHealth(),expected,"damage " + source);
     }
-    static void abilities() {
+    static void elementalProtection() {
         var b = ride(BroomVariant.FIRE);
+        Mob pyro = mob(EntityRegistry.PYROMANCER.get(),b,0,5);
+        Mob cryo = mob(EntityRegistry.CRYOMANCER.get(),b,0,-5);
+        var bolt = SpellRegistry.FIREBOLT_SPELL.get().getDamageSource(pyro);
+        var icicle = SpellRegistry.ICICLE_SPELL.get().getDamageSource(cryo);
+        var field = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ISSDamageTypes.FIRE_FIELD), pyro);
+        health(bolt,10,2);
+        health(SpellRegistry.FIRE_BREATH_SPELL.get().getDamageSource(pyro),5,1);
+        health(SpellRegistry.MAGMA_BOMB_SPELL.get().getDamageSource(pyro),10,2);
+        health(field,3,.6F);
+        health(icicle,10,10);
+        health(level.damageSources().inFire(),4,0);
+        health(level.damageSources().onFire(),4,0);
         health(level.damageSources().lava(),4,0);
         p.igniteForSeconds(5);
         b.positionRider(p);
         check(!p.isOnFire(),"extinguish");
         p.stopRiding();
+        health(bolt,10,10);
+        health(field,3,3);
         health(level.damageSources().inFire(),4,4);
-        b = ride(BroomVariant.NATURE);
+        health(level.damageSources().lava(),4,4);
+
+        ride(BroomVariant.ICE);
+        health(icicle,10,2);
+        health(SpellRegistry.CONE_OF_COLD_SPELL.get().getDamageSource(cryo),3,.6F);
+        health(level.damageSources().freeze(),3,0);
+        health(bolt,10,10);
+        p.stopRiding();
+        health(icicle,10,10);
+        health(level.damageSources().freeze(),3,3);
+        pyro.discard();
+        cryo.discard();
+        log("PASS fire and ice spells 20%, field, environmental immunity, opposite school and dismount");
+    }
+
+    static void abilities() {
+        elementalProtection();
+        var b = ride(BroomVariant.NATURE);
         p.getFoodData().setFoodLevel(17);
         p.getFoodData().setSaturation(0);
         input(b,0,299);
@@ -278,17 +319,20 @@ public class FlightQA {
         check(raider.getTarget()==null,"neutrality");
         var first = mob(EntityType.CREEPER,b,4,0);
         var second = mob(EntityType.CREEPER,b,-5,0);
-        input(b,0,45);
-        near(first.getHealth(),20,"still");
         Vec3 original = first.position();
-        input(b,1,1);
-        input(b,0,18);
-        near(first.getHealth(),19,"first wisp");
+        Vec3 parked = b.position();
+        input(b,0,19);
+        near(first.getHealth(),19,"first wisp at rest");
         near(first.position().subtract(original).horizontalDistance(),3,"knockback");
         near(second.getHealth(),20,"no early shot");
-        input(b,1,1);
-        input(b,0,10);
-        near(second.getHealth(),19,"second wisp");
+        input(b,0,11);
+        near(second.getHealth(),19,"second wisp at rest");
+        near(b.distanceToSqr(parked),0,"escort without movement");
+        p.stopRiding();
+        input(b,0,45);
+        near(first.getHealth(),19,"no first wisp after dismount");
+        near(second.getHealth(),19,"no second wisp after dismount");
+        check(p.startRiding(b,true),"remount for wall test");
         first.discard();
         second.discard();
         var hidden = mob(EntityType.CREEPER,b,5,0);
@@ -313,9 +357,6 @@ public class FlightQA {
         raider.discard();
         log("PASS wisps + neutrality");
         b = ride(BroomVariant.ICE);
-        health(level.damageSources().freeze(),3,0);
-        var ice = ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.parse("irons_spellbooks:ice_magic"));
-        health(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ice)),3,0);
         for (int i=0; i<42; i++) level.setBlock(at.below(3).south(i),Blocks.SNOW_BLOCK.defaultBlockState(),2);
         input(b,1,40);
         double z = b.getZ();
@@ -353,6 +394,12 @@ public class FlightQA {
     }
 
     static void models(Minecraft mc) {
+        var holy = BroomAnimation.get(BroomVariant.HOLY);
+        near(holy.frameAt(20), 32.5, "holy frames per second");
+        near(holy.frameAt(20.5), 33.3125, "holy partial tick");
+        near(holy.frameAt(62), 0.75, "holy 100 frame loop");
+        near(BroomAnimation.get(BroomVariant.ICE).frameAt(20), 24, "BRM1 timing");
+        log("PASS holy 32.5 fps, interpolation and loop, BRM1 timing");
         var mgr = mc.getModelManager();
         CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(),true,mc.level.registryAccess());
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(BroomAddon.id("main"));
@@ -372,6 +419,14 @@ public class FlightQA {
         try (var img = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             img.writeToFile(new File(name+".png"));
         }
+    }
+
+    static int brightest(Level world, BlockPos center) {
+        int max = 0;
+        for (var pos : BlockPos.betweenClosed(center.offset(-4,-3,-4),center.offset(4,3,4))) {
+            max = Math.max(max, world.getBrightness(LightLayer.BLOCK,pos));
+        }
+        return max;
     }
 
     @SubscribeEvent public static void client(ClientTickEvent.Post event) {
@@ -411,33 +466,93 @@ public class FlightQA {
                 models(mc);
                 phase=2;
                 mc.reloadResourcePacks().thenRun(() -> {
-                    try { models(mc); log("PASS resource reload"); phase=3; }
+                    try { models(mc); log("PASS resource reload"); frame=0; phase=10; }
                     catch (Throwable t) { t.printStackTrace(); phase=99; }
                 });
+            } else if (phase==11 || phase==13 || phase==15) {
+                mc.options.fov().set(phase==11 ? 36 : 32);
+                frame++;
+                if (phase==15 && frame==20) {
+                    int i=0;
+                    for (var type : List.of(BroomAddon.EMBER, BroomAddon.WISP_SHOT, BroomAddon.DISCHARGE)) {
+                        var pos = Vec3.atCenterOf(base.offset(-12+12*i++,6,0));
+                        mc.particleEngine.createParticle(type.get(), pos.x, pos.y, pos.z, 0, 0, 0);
+                    }
+                }
+                // Electric sparks live just 2-3 ticks. Measure the peak across their whole flash.
+                if (phase==15 && frame>20 && frame<=28) {
+                    for (int i=0;i<3;i++) {
+                        int value = brightest(mc.level,base.offset(-12+12*i,6,0));
+                        particleLight[i]=Math.max(particleLight[i],value);
+                    }
+                    if (frame==28) {
+                        String values = java.util.Arrays.toString(particleLight);
+                        check(java.util.Arrays.equals(particleLight,new int[]{6,8,11}),"detached lights " + values);
+                        log("PASS detached lights " + values);
+                    }
+                }
+                if (frame==(phase==15 ? 95 : 65)) {
+                    if (phase!=15) check(mc.crosshairPickEntity instanceof BroomHitbox, "outline hit " + phase);
+                    shot(mc,"detail"+phase);
+                    int light = brightest(mc.level,base.above());
+                    log("detail " + phase + " block light " + light);
+                    near(light,phase==11 ? 9 : phase==13 ? 14 : 0,"rest/cleanup light");
+                    if (phase==13) check(mc.level.getBrightness(LightLayer.BLOCK,base.above())>0,"lantern spread");
+                    frame=0;
+                    if (phase==15) mc.options.fov().set(62);
+                    phase++;
+                }
             } else if (phase==4 && mc.player.getVehicle() instanceof BroomEntity b && b.variant()==TYPES[index]) {
                 frame++;
                 if (frame==5) {
                     near(b.flightEffectStrength(1),0,"rest effect");
                     mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    if (index==7) check(b.escortStrength(1)>0,"summon on mount");
+                }
+                if (frame==(index==7 ? 14 : 5)) {
+                    if (index==7) {
+                        near(b.flightEffectStrength(1),0,"no wake at rest");
+                        near(b.escortStrength(1),1,"mounted escort");
+                        near(brightest(mc.level,b.blockPosition()),10,"mounted wisp light");
+                    }
                     shot(mc,"rest"+index);
                     mc.options.keyUp.setDown(true);
                 }
+                if (index==7 && frame>=14) near(b.escortStrength(1),1,"continuous escort");
                 if (frame==27 || frame==44 || frame==86 || frame==131) {
                     near(b.flightEffectStrength(1),index==0?0:1,"flight " + b.variant());
+                    int light = brightest(mc.level,b.blockPosition());
+                    log("light " + b.variant() + " " + light);
+                    check(index==0 ? light==0 : light>0,"moving light " + b.variant());
                     shot(mc,"flight"+index+"-"+frame);
                 }
+                if (index==7 && frame>=54 && frame<=104 && frame%5==0) shot(mc,"water"+frame);
                 if (frame==50) mc.options.keyLeft.setDown(true);
                 if (frame==170) {
                     mc.options.keyUp.setDown(false);
                     mc.options.keyLeft.setDown(false);
                 }
-                if (frame==183) {
+                if (frame==(index==7 ? 265 : 183)) {
+                    if (index==7) {
+                        near(b.flightEffectStrength(1),0,"coast finished");
+                        near(brightest(mc.level,b.blockPosition()),10,"stopped wisp light");
+                        shot(mc,"escort-stopped");
+                    }
                     mc.options.keyShift.setDown(true);
                     log("PASS movement " + b.variant());
+                    frame=0;
                     phase=5;
                 }
             } else if (phase==5 && !mc.player.isPassenger()) {
                 mc.options.keyShift.setDown(false);
+                if (index==7) {
+                    if (++frame<14) return;
+                    var b=(BroomEntity)mc.level.getEntity(mount.getId());
+                    check(b!=null && !b.isVehicle(),"empty broom");
+                    near(b.escortStrength(1),0,"return on dismount");
+                    near(brightest(mc.level,b.blockPosition()),9,"only cage light remains");
+                    log("PASS mounted escort, stop, dismount and lights");
+                }
                 frame=0;
                 phase=6;
             } else if (phase==7 && ++frame>30) {
@@ -461,7 +576,7 @@ public class FlightQA {
     }
 
     @SubscribeEvent public static void server(ServerTickEvent.Post event) {
-        if (!started || phase>=8 || event.getServer().getPlayerList().getPlayers().isEmpty()) return;
+        if (!started || phase==8 || phase==99 || event.getServer().getPlayerList().getPlayers().isEmpty()) return;
         try {
             p = event.getServer().getPlayerList().getPlayers().getFirst();
             level = p.serverLevel();
@@ -483,6 +598,24 @@ public class FlightQA {
                 check(level.getBlockState(water).is(Blocks.WATER),"thaw");
                 log("PASS water 400");
             }
+            if (phase==10 || phase==12) {
+                boolean book = phase==10;
+                if (!book) {
+                    mount.discard();
+                    level.setDayTime(18000);
+                }
+                mount=make(book ? BroomVariant.EVOCATION : BroomVariant.ICE);
+                mount.moveTo(base.getX()+.5-(book?.70:.4),book?104.06:104.34,base.getZ()+.5-(book?.49:.29),125,0);
+                level.addFreshEntity(mount);
+                p.connection.teleport(base.getX()+.5,104,base.getZ()-(book?1:1.5),0,book?35:25);
+                phase++;
+            } else if (phase==14) {
+                near(brightest(level,base.above()),0,"no server light");
+                mount.discard();
+                phase=15;
+            } else if (phase==16) {
+                phase=3;
+            }
             if (phase==4) check(mount.isVehicle(),"unexpected dismount " + mount.variant() + " at " + mount.position());
             if (phase==6) {
                 check(mount.getYRot()<-90,"packet " + mount.variant());
@@ -497,10 +630,15 @@ public class FlightQA {
                 phase=3;
             }
             if (phase==3 && index<8) {
+                if (index==7) {
+                    level.setDayTime(1000);
+                    for (int i=-11;i<20;i++) for (int z=9;z<46;z++)
+                        level.setBlock(base.offset(i,0,z),Blocks.WATER.defaultBlockState(),2);
+                }
                 mount=make(TYPES[index]);
                 mount.setPos(Vec3.atCenterOf(base.above(4)));
                 level.addFreshEntity(mount);
-                p.connection.teleport(mount.getX(),mount.getY(),mount.getZ(),65,17);
+                p.connection.teleport(mount.getX(),mount.getY(),mount.getZ(),65,index==7?26:17);
                 check(p.startRiding(mount,true),"live mount");
                 mount.positionRider(p);
                 frame=0;

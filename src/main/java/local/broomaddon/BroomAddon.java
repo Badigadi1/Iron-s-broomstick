@@ -1,9 +1,10 @@
 package local.broomaddon;
 
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -24,6 +24,10 @@ public final class BroomAddon {
     public static final String MOD_ID = "broom_addon";
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, MOD_ID);
+    static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER = PARTICLES.register("ember", () -> new SimpleParticleType(false));
+    static final DeferredHolder<ParticleType<?>, SimpleParticleType> WISP_SHOT = PARTICLES.register("wisp_shot", () -> new SimpleParticleType(false));
+    static final DeferredHolder<ParticleType<?>, SimpleParticleType> DISCHARGE = PARTICLES.register("discharge", () -> new SimpleParticleType(false));
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
     private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
@@ -57,24 +61,17 @@ public final class BroomAddon {
 
     public BroomAddon(IEventBus modBus) {
         ITEMS.register(modBus);
+        PARTICLES.register(modBus);
         IcePath.BLOCKS.register(modBus);
         ENTITIES.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(BroomInput::register);
-        NeoForge.EVENT_BUS.addListener(BroomAddon::protectRider);
+        NeoForge.EVENT_BUS.addListener(BroomCombat::protect);
         NeoForge.EVENT_BUS.addListener(BroomAddon::extinguishRider);
         NeoForge.EVENT_BUS.addListener(BroomCombat::incoming);
         NeoForge.EVENT_BUS.addListener(BroomCombat::retaliate);
         NeoForge.EVENT_BUS.addListener(WispEscort::changeTarget);
         NeoForge.EVENT_BUS.addListener(WispEscort::clearTarget);
-    }
-
-    private static void protectRider(EntityInvulnerabilityCheckEvent event) {
-        BroomCombat.protect(event);
-        if (event.getEntity() instanceof Player player && BroomEntity.protects(player)
-                && event.getSource().is(DamageTypeTags.IS_FIRE)) {
-            event.setInvulnerable(true);
-        }
     }
 
     private static void extinguishRider(PlayerTickEvent.Post event) {
